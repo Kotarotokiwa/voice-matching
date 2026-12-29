@@ -12169,21 +12169,9 @@ async function saveSongToDB(song) {
 
 // LocalStorageから曲DBを読み込み（追加曲を保持）
 function loadSongDB(){
-  try{
-    const saved=localStorage.getItem("voicematch_songs");
-    if(saved){
-      const extra=JSON.parse(saved);
-      const ids=new Set(INITIAL_SONGS.map(s=>s.id));
-      return [...INITIAL_SONGS,...extra.filter(s=>!ids.has(s.id))];
-    }
-  }catch(e){}
+  // 追加曲は共有DBから読む。以前ブラウザに残した古いコピーは消す
+  try{localStorage.removeItem("voicematch_songs");}catch(e){}
   return [...INITIAL_SONGS];
-}
-function saveSongDB(songs){
-  try{
-    const extra=songs.filter(s=>s.id>20);
-    localStorage.setItem("voicematch_songs",JSON.stringify(extra));
-  }catch(e){}
 }
 
 const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -12397,6 +12385,7 @@ async function fetchSongDataFromAI(title, artist) {
   return await callAI("/api/analyze", { title, artist });
 }
 
+const sameSongKey = s => normalize(s.title) + "___" + normalize(s.artist); // 大文字小文字や空白の違いを無視
 const songKey = s => `${s.title}___${s.artist}`;
 const itunesCache = {}; // 一度取った曲情報は使い回す
 
@@ -12488,11 +12477,13 @@ function App(){
       setDbLoading(true);
       const extraSongs = await fetchExtraSongsFromDB();
       if (extraSongs.length > 0) {
-        const merged = [...loadSongDB(), ...extraSongs.filter(s => {
-          return !loadSongDB().some(existing =>
-            existing.title === s.title && existing.artist === s.artist
-          );
-        })];
+        const have = new Set(INITIAL_SONGS.map(sameSongKey));
+        const merged = [...INITIAL_SONGS];
+        for (const s of extraSongs) {
+          if (have.has(sameSongKey(s))) continue;
+          have.add(sameSongKey(s));
+          merged.push(s);
+        }
         setSongDB(merged);
         setExtraCount(extraSongs.length);
       }
@@ -12691,10 +12682,10 @@ function App(){
       const data=await callAI("/api/bulk-analyze",{artist:bulkArtist.trim()});
       // すでにDBにある曲を除外
       const filtered=data.songs.filter(s=>
-        !songDB.some(existing=>existing.title===s.title&&existing.artist===s.artist)
+        !songDB.some(existing=>sameSongKey(existing)===sameSongKey(s))
       );
       if(filtered.length===0){
-        setAddError("すべての曲がすでにDBに存在します！");
+        setAddError(`「${data.songs[0].artist}」の代表曲は、すべて登録済みです！`);
       } else {
         setBulkResults(filtered);
       }
@@ -12721,12 +12712,11 @@ function App(){
     if(newSongs.length>0){
       const newDB=[...songDB,...newSongs];
       setSongDB(newDB);
-      saveSongDB(newDB);
       setExtraCount(prev=>prev+newSongs.length);
     }
     setShowAdd(false);
     setBulkArtist("");setBulkResults([]);setAddMode("single");
-    alert(`「${bulkArtist}」の${successCount}曲を共有DBに追加しました！🎵`);
+    alert(`「${bulkResults[0].artist}」の${successCount}曲を共有DBに追加しました！🎵`);
     setAddLoading(false);
   }
 
@@ -12741,7 +12731,6 @@ function App(){
       const newSong = {...addResult, id: newId};
       const newDB = [...songDB, newSong];
       setSongDB(newDB);
-      saveSongDB(newDB);
       setExtraCount(prev => prev + 1);
       setShowAdd(false);setAddTitle("");setAddArtist("");setAddResult(null);
       alert(`「${newSong.title}」を共有DBに追加しました！みんなが使えるようになります🎵`);
@@ -13214,12 +13203,12 @@ function App(){
 
             {/* アーティスト一括追加 */}
             {addMode==="bulk"&&(<>
-              <div style={S.modalDesc}>アーティスト名を入力するとAIが代表曲〜20曲を一括分析してDBに追加します！</div>
+              <div style={S.modalDesc}>アーティスト名を入力するとAIが代表曲を最大15曲一括分析してDBに追加します！</div>
               <input style={S.modalInput} placeholder="アーティスト名（例：YOASOBI、back number）" value={bulkArtist} onChange={e=>setBulkArtist(e.target.value)}/>
               {addError&&<p style={{color:"#e06060",fontSize:13,marginBottom:8}}>{addError}</p>}
               {bulkResults.length>0&&(
                 <div style={{...S.previewBox,maxHeight:240,overflowY:"auto"}}>
-                  <div style={S.previewBoxTitle}>AIの分析結果 — {bulkResults.length}曲（✕で除外できます）</div>
+                  <div style={S.previewBoxTitle}>{bulkResults[0].artist} の新しい曲 — {bulkResults.length}曲（「除外」で外せます）</div>
                   {bulkResults.map((s,i)=>(
                     <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid rgba(255,255,255,0.05)"}}>
                       <div style={{flex:1}}>
