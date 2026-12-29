@@ -11097,28 +11097,69 @@ function rangeEdges(res,start,dir){
   return{easy,max};
 }
 
-// 曲と声域を比べる。rank が小さいほど歌いやすい
+// 曲と声域を比べる。どのキーで歌うと一番楽かを探し、合いやすさ（fit 0〜100）を出す
 function judgeSong(song,p,useFalsetto){
-  if(!p)return null;
   const eh=useFalsetto&&p.falsettoEasyHigh?Math.max(p.easyHigh,p.falsettoEasyHigh):p.easyHigh;
   const mh=useFalsetto&&p.falsettoMaxHigh?Math.max(p.maxHigh,p.falsettoMaxHigh):p.maxHigh;
   const{low,high}=song.vocalRange;
-  const easy=s=>low+s>=p.easyLow&&high+s<=eh,max=s=>low+s>=p.maxLow&&high+s<=mh;
-  const key=k=>`キーを${Math.abs(k)}つ${k<0?"下げれば":"上げれば"}`;
-  const find=f=>{for(let k=1;k<=6;k++){if(f(-k))return -k;if(f(k))return k;}return 0;};
-  if(easy(0))return{rank:0,color:"#60d090",text:"◎ 気持ちよく歌える"};
-  const k=find(easy);
-  if(max(0))return{rank:10,color:"#e8c040",text:"△ がんばれば届く"+(k?`（${key(k)}◎）`:"")};
-  if(k)return{rank:Math.abs(k),color:"#70b8f0",text:`○ ${key(k)}歌える`};
-  for(const oct of[-12,12]){
-    const o=oct<0?"1オクターブ下で":"1オクターブ上で";
-    if(easy(oct))return{rank:7,color:"#70b8f0",text:`○ ${o}歌える`};
-    const j=find(s=>easy(oct+s));
-    if(j)return{rank:8+Math.abs(j)/10,color:"#70b8f0",text:`○ ${o}、${key(j)}歌える`};
+  const look=(s,cost)=>{
+    const up=Math.max(0,high+s-eh),dn=Math.max(0,p.easyLow-low-s); // 「きつい」範囲に入る半音の数
+    const out=Math.max(0,high+s-mh)+Math.max(0,p.maxLow-low-s);    // 出ない音にはみ出す半音の数
+    return{s,up,dn,out,loss:up*5+dn*3+out*12+cost};
+  };
+  const here=look(0,0);let best=here;
+  for(let k=1;k<=7;k++)for(const s of[-k,k]){const x=look(s,k*2);if(x.loss<best.loss)best=x;}
+  for(const oct of[-12,12])for(let k=-7;k<=7;k++){const x=look(oct+k,14+Math.abs(k)*2);if(x.loss<best.loss)best=x;}
+  const oct=Math.abs(best.s)>7?(best.s<0?-12:12):0,k=best.s-oct;
+  const how=[oct?`1オクターブ${oct<0?"下":"上"}で`:"",k?`キーを${Math.abs(k)}つ${k<0?"下げれば":"上げれば"}`:""].filter(Boolean).join("、");
+  const hard=best.up+best.dn,which=best.up>=best.dn?"高い音":"低い音";
+  if(best.out)return best.out<=2?{fit:Math.max(30,60-best.loss/2),kind:"max",text:"△ 一部の音が届かないかも"+(how?`（${how}近づく）`:"")}
+    :{fit:Math.max(10,30-best.out*3),kind:"no",text:"✕ 音域が広くて難しい"};
+  const fit=Math.max(50,100-best.loss);
+  if(hard>4)return{fit,kind:"max",text:`△ ${how||"がんばれば"}届く（${which}がきつめ）`};
+  const tail=hard===0?"":`（${which}が少しきつい）`;
+  if(!best.s)return{fit,kind:"ok",text:hard===0?"◎ 気持ちよく歌える":"○ 歌いやすい"+tail};
+  return{fit,kind:"key",text:`○ ${how}歌いやすい`+tail};
+}
+
+// おはこ（得意な曲）とどれくらい似ているか（0〜100）
+function ohakoSimilarity(song,o){
+  const up=song.vocalRange.high-o.vocalRange.high,dn=o.vocalRange.low-song.vocalRange.low;
+  // おはこより高い（低い）声が必要な曲ほど、点を大きく下げる
+  const cost=(up>0?up*1.5:-up*0.6)+(dn>0?dn*1.2:-dn*0.4);
+  const range=Math.max(0,1-cost/10);
+  const tempo=Math.max(0,1-Math.abs(song.tempo-o.tempo)/70);
+  const melody=1-(Math.abs(song.leap-o.leap)+Math.abs(song.highNoteFreq-o.highNoteFreq))/8;
+  const rhythm=(song.rhythmType===o.rhythmType?0.5:0)+0.5*(1-Math.abs(song.rhythmDiff-o.rhythmDiff)/4);
+  return 100*(0.5*range+0.2*tempo+0.15*melody+0.1*rhythm+(song.genre===o.genre?0.05:0));
+}
+const scoreColor=n=>n>=85?"#60d090":n>=70?"#70b8f0":n>=50?"#e8c040":"#e07070";
+// おすすめ度を出す。mode: voice=声域で / ohako=おはこで
+function recommend(song,mode,voice,useFalsetto,ohakoSongs){
+  const j=voice?judgeSong(song,voice,useFalsetto):null;
+  if(mode==="voice"){
+    const score=Math.round(0.85*j.fit+0.15*(5-calcOverallDiff(song))*25);
+    return{score,text:j.text,kind:j.kind};
   }
-  const m=find(max);
-  if(m)return{rank:11,color:"#e8c040",text:`△ ${key(m)}ぎりぎり届く`};
-  return{rank:20,color:"#e07070",text:"✕ 音域が広くて難しい"};
+  let best=null,top=-1,sum=0;
+  for(const o of ohakoSongs){const x=ohakoSimilarity(song,o);sum+=x;if(x>top){top=x;best=o;}}
+  let score=0.75*top+0.25*sum/ohakoSongs.length;
+  if(j)score=0.6*score+0.4*j.fit;
+  const mine=ohakoSongs.some(o=>songKey(o)===songKey(song));
+  return{score:mine?100:Math.round(score),text:mine?"🎤 あなたのおはこ":`「${best.title}」に近い${j?"　"+j.text:""}`,kind:j?.kind};
+}
+
+async function loadOhako(){
+  const{data}=await supabase.from("ohako").select("song_title,song_artist").order("created_at");
+  return (data||[]).map(x=>`${x.song_title}___${x.song_artist}`);
+}
+const OHAKO_KEY="voicematch_ohako";
+function localOhako(list){
+  try{
+    if(list)localStorage.setItem(OHAKO_KEY,JSON.stringify(list));
+    else return JSON.parse(localStorage.getItem(OHAKO_KEY)||"[]");
+  }catch(e){}
+  return [];
 }
 
 async function loadVoice(){
@@ -11367,6 +11408,9 @@ function App(){
   const [showVoiceSongs, setShowVoiceSongs] = React.useState(false);
   const [useFalsetto, setUseFalsetto] = React.useState(true);
   const [voiceCount, setVoiceCount] = React.useState(20);
+  const [recMode, setRecMode] = React.useState("voice"); // voice=声域で探す / ohako=おはこで探す
+  const [ohako, setOhako] = React.useState(()=>localOhako());
+  const [ohakoQuery, setOhakoQuery] = React.useState("");
   const [sortMode, setSortMode] = React.useState("popular"); // popular, easy, range, tempo
   const [artistQuery,setArtistQuery]=React.useState("");
   const [titleQuery,setTitleQuery]=React.useState("");
@@ -11416,9 +11460,17 @@ function App(){
           const local = localVoice();
           if (local && await saveVoice(local)) localVoice(null);
           setVoice(await loadVoice() || local);
+          // ログイン前に選んだおはこも、アカウントに移す
+          const mine = localOhako();
+          if (mine.length) {
+            const { error } = await supabase.from("ohako").upsert(mine.map(k => { const [t,a] = k.split("___"); return { user_id: session.user.id, song_title: t, song_artist: a }; }), { ignoreDuplicates: true });
+            if (!error) localOhako([]);
+          }
+          const saved = await loadOhako();
+          setOhako(saved.length ? saved : mine);
         }, 0);
       } else {
-        if (event === "SIGNED_OUT") { setVoice(null); setShowVoiceSongs(false); }
+        if (event === "SIGNED_OUT") { setVoice(null); setOhako([]); setShowVoiceSongs(false); }
         setCurrentUser(null);
         setFavorites([]);
       }
@@ -11477,22 +11529,49 @@ function App(){
     setSearched(false);
   }
 
-  // 声域に合う順（同じ歌いやすさなら人気順）
-  const judge=song=>judgeSong(song,voice,useFalsetto);
-  const byVoice=list=>[...list].map(s=>[judge(s).rank,s]).sort((a,b)=>a[0]-b[0]||(b[1].popularity||0)-(a[1].popularity||0)).map(x=>x[1]);
-  const voiceSongs=React.useMemo(()=>voice?byVoice(songDB):[],[voice,useFalsetto,songDB]);
-  const easyCount=React.useMemo(()=>voice?songDB.filter(s=>judge(s).rank===0).length:0,[voice,useFalsetto,songDB]);
-  const keyCount=React.useMemo(()=>voice?songDB.filter(s=>{const k=judge(s).rank;return k>0&&k<10;}).length:0,[voice,useFalsetto,songDB]);
+  // おすすめ度（声域かおはこ、選んでいる方。まだ登録がなければもう片方を使う）
+  const ohakoSongs=React.useMemo(()=>ohako.map(k=>songDB.find(s=>songKey(s)===k)).filter(Boolean),[ohako,songDB]);
+  const recBy=recMode==="voice"?(voice?"voice":ohakoSongs.length?"ohako":null):(ohakoSongs.length?"ohako":voice?"voice":null);
+  const panelReady=recMode==="voice"?!!voice:ohakoSongs.length>0;
+  const recs=React.useMemo(()=>{
+    const m={};if(recBy)songDB.forEach(s=>{m[songKey(s)]=recommend(s,recBy,voice,useFalsetto,ohakoSongs);});return m;
+  },[recBy,voice,useFalsetto,ohakoSongs,songDB]);
+  const byRec=list=>[...list].sort((a,b)=>(recs[songKey(b)]?.score||0)-(recs[songKey(a)]?.score||0)||(b.popularity||0)-(a.popularity||0));
+  const recSongs=React.useMemo(()=>recBy?byRec(songDB.filter(s=>recBy!=="ohako"||!ohako.includes(songKey(s)))):[],[recs]);
+  const countKind=k=>Object.values(recs).filter(x=>x.kind===k).length;
+  const ohakoHits=ohakoQuery.trim()?songDB.filter(s=>!ohako.includes(songKey(s))&&(fuzzyMatch(s.title,ohakoQuery)||fuzzyMatch(s.artist,ohakoQuery))).slice(0,8):[];
+
+  async function toggleOhako(song){
+    const k=songKey(song),has=ohako.includes(k);
+    if(!has&&ohako.length>=10){alert("おはこは10曲までです。どれかを外してから追加してください。");return;}
+    const list=has?ohako.filter(x=>x!==k):[...ohako,k];
+    setOhako(list);setVoiceCount(20);
+    if(!currentUser){localOhako(list);return;}
+    const t=supabase.from("ohako");
+    const{error}=has?await t.delete().eq("user_id",currentUser.id).eq("song_title",song.title).eq("song_artist",song.artist)
+      :await t.insert([{song_title:song.title,song_artist:song.artist}]);
+    if(error){setOhako(ohako);alert("保存できませんでした。もう一度試してください。");}
+  }
+  const RecBadge=({song,big})=>{
+    const x=recs[songKey(song)];if(!x)return null;const c=scoreColor(x.score);
+    return(<div className="vm-voice-badge" style={{margin:"6px 0"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <span style={{fontSize:big?14:12,color:"#b0b0c8",whiteSpace:"nowrap"}}>おすすめ度 <b style={{fontSize:big?20:16,color:c}}>{x.score}%</b></span>
+        <div style={{flex:1,maxWidth:140,height:5,borderRadius:3,background:"rgba(255,255,255,0.08)",overflow:"hidden"}}><div style={{height:"100%",width:x.score+"%",background:c}}/></div>
+      </div>
+      <div style={{fontSize:big?13:12,color:"#c0c0d8",marginTop:3}}>{x.text}</div>
+    </div>);
+  };
   async function handleVoiceDone(p){
-    setVoice(p);setShowVoice(false);setShowVoiceSongs(true);setVoiceCount(20);setUseFalsetto(true);
+    setVoice(p);setShowVoice(false);setShowVoiceSongs(true);setVoiceCount(20);setUseFalsetto(true);setRecMode("voice");
     if(!currentUser)localVoice(p);
     else if(!(await saveVoice(p)))alert("声域を保存できませんでした。この画面を閉じると消えるので、あとでもう一度測ってください。");
   }
 
   // 画面に出す曲（並び替え済み・20曲ずつ）
   const visibleSongs = React.useMemo(
-    ()=>matched?(sortMode==="voice"&&voice?byVoice(results):sortSongs(results,sortMode,matched)).slice(0,displayCount):[],
-    [results,sortMode,displayCount,matched,voice,useFalsetto]);
+    ()=>matched?(sortMode==="voice"&&recBy?byRec(results):sortSongs(results,sortMode,matched)).slice(0,displayCount):[],
+    [results,sortMode,displayCount,matched,recs]);
 
   // 画面に出ている曲の分だけ、ジャケットと試聴を取りに行く
   React.useEffect(()=>{
@@ -11864,40 +11943,56 @@ function App(){
           </div>
         )}
 
-        {/* 声域 */}
+        {/* 自分に合う曲（声域・おはこ） */}
         <div style={{background:"rgba(136,96,224,0.1)",border:"1px solid rgba(160,120,255,0.25)",borderRadius:14,padding:16,marginBottom:16}}>
-          {!voice?(
+          <div style={{fontSize:15,fontWeight:700,color:"#e0d0ff",marginBottom:10}}>自分に合う曲を探す</div>
+          <div style={{display:"flex",gap:8,marginBottom:14}}>
+            {[["voice","🎙️ 声域で探す"],["ohako","🎤 おはこで探す"]].map(([k,l])=>(
+              <button key={k} aria-pressed={recMode===k} onClick={()=>{setRecMode(k);setVoiceCount(20);}}
+                style={{flex:1,padding:"12px 6px",borderRadius:10,fontSize:14,fontWeight:700,cursor:"pointer",color:recMode===k?"#e0d0ff":"#9090b0",background:recMode===k?"rgba(136,96,224,0.35)":"rgba(255,255,255,0.05)",border:"1px solid "+(recMode===k?"#a080f0":"rgba(255,255,255,0.12)")}}>{l}</button>))}
+          </div>
+
+          {recMode==="voice"&&(!voice?(
             <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
-              <div style={{flex:"1 1 200px"}}>
-                <div style={{fontSize:15,fontWeight:700,color:"#e0d0ff"}}>🎙️ 自分の声に合う曲を探す</div>
-                <div style={{fontSize:12,color:"#a0a0c0",marginTop:4}}>声域を測ると、歌いやすい曲とちょうどいいキーがわかります</div>
-              </div>
+              <div style={{flex:"1 1 200px",fontSize:13,color:"#a0a0c0",lineHeight:1.6}}>声域を測ると、全曲のおすすめ度と、ちょうどいいキーがわかります</div>
               <button style={{...S.searchBtn,padding:"12px 20px"}} onClick={()=>setShowVoice(true)}>声域を測る</button>
             </div>
           ):(<>
             <div style={{fontSize:12,color:"#a0a0c0"}}>あなたが楽に歌える範囲</div>
             <div style={{fontSize:16,fontWeight:700,color:"#e0d0ff",margin:"4px 0 12px"}}>{noteName(voice.easyLow)} 〜 {noteName(useFalsetto&&voice.falsettoEasyHigh?Math.max(voice.easyHigh,voice.falsettoEasyHigh):voice.easyHigh)}</div>
             <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-              <button style={{...S.searchBtn,padding:"10px 16px"}} onClick={()=>{setVoiceCount(20);setShowVoiceSongs(!showVoiceSongs);}}>{showVoiceSongs?"閉じる":"🎵 声に合う曲を見る"}</button>
               {voice.falsettoEasyHigh&&<button aria-pressed={useFalsetto} style={{...S.chip,...(useFalsetto?S.chipOn:{})}} onClick={()=>setUseFalsetto(!useFalsetto)}>裏声も使う：{useFalsetto?"オン":"オフ"}</button>}
               <button style={S.chip} onClick={()=>setShowVoice(true)}>測り直す</button>
             </div>
-            {showVoiceSongs&&(
-              <div style={{marginTop:16}}>
-                <div style={{fontSize:14,fontWeight:700,color:"#c0c0d8"}}>そのままのキーで気持ちよく歌える曲：{easyCount}曲</div>
-                <div style={{fontSize:13,color:"#70b8f0",marginTop:4}}>キーを変えれば歌える曲：{keyCount}曲</div>
-                <div style={{fontSize:12,color:"#9090b0",margin:"4px 0 10px"}}>曲の音域はAIの推定なので、目安です</div>
-                <div style={S.artistSongGrid}>
-                  {voiceSongs.slice(0,voiceCount).map(s=>{const j=judge(s);return(
-                    <button key={songKey(s)} style={S.artistSongItem} className="vm-voice-song" onClick={()=>handleSongSelect(s)}>
-                      <div style={{fontWeight:700,fontSize:14,color:"#e0e0f0"}}>{s.title} <span style={{fontWeight:400,fontSize:12,color:"#9090b0"}}>/ {s.artist}</span></div>
-                      <div style={{fontSize:12,color:j.color,marginTop:3}}>{j.text}</div>
-                    </button>);})}
-                </div>
-                {voiceSongs.length>voiceCount&&<button style={{...S.chip,display:"block",margin:"12px auto 0",padding:"12px 28px"}} onClick={()=>setVoiceCount(voiceCount+20)}>声に合う曲をさらに見る</button>}
-              </div>
-            )}
+          </>))}
+
+          {recMode==="ohako"&&(<>
+            <div style={{fontSize:13,color:"#a0a0c0",lineHeight:1.6,marginBottom:10}}>いつも気持ちよく歌える得意な曲を登録すると、それに近い曲を探します（10曲まで。3曲以上がおすすめ）</div>
+            {ohako.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:12}}>
+              {ohako.map(k=>{const[title,artist]=k.split("___");return(
+                <button key={k} className="vm-ohako" aria-label={`${title}をおはこから外す`} style={{...S.chip,...S.chipOn,padding:"8px 12px"}} onClick={()=>toggleOhako({title,artist})}>{title}　✕</button>);})}
+            </div>}
+            <input aria-label="おはこを追加" style={{...S.modalInput,fontSize:16,marginBottom:0}} placeholder="曲名か歌手名を入れて追加" value={ohakoQuery} onChange={e=>setOhakoQuery(e.target.value)}/>
+            {ohakoHits.length>0&&<div style={S.candidateBox}>{ohakoHits.map(s=>(
+              <button key={songKey(s)} className="vm-ohako-hit" style={{...S.candidateItem,padding:"12px 14px"}} onClick={()=>{toggleOhako(s);setOhakoQuery("");}}>＋ {s.title} <span style={{color:"#9090b0",fontSize:12}}>/ {s.artist}</span></button>))}</div>}
+            {ohakoQuery.trim()&&ohakoHits.length===0&&<div style={{fontSize:13,color:"#a0a0c0",marginTop:8}}>見つかりませんでした。「AIで曲を追加」から登録できます。</div>}
           </>)}
+
+          {panelReady&&<button style={{...S.searchBtn,width:"100%",padding:"12px 16px",marginTop:14}} onClick={()=>{setVoiceCount(20);setShowVoiceSongs(!showVoiceSongs);}}>{showVoiceSongs?"おすすめを閉じる":"🎵 おすすめの曲を見る"}</button>}
+          {panelReady&&showVoiceSongs&&(
+            <div style={{marginTop:16}}>
+              {recMode==="voice"&&<div style={{fontSize:14,fontWeight:700,color:"#c0c0d8",lineHeight:1.7}}>そのままのキーで歌いやすい曲：{countKind("ok")}曲<br/><span style={{color:"#70b8f0",fontWeight:400,fontSize:13}}>キーを変えれば歌いやすい曲：{countKind("key")}曲</span></div>}
+              <div style={{fontSize:12,color:"#9090b0",margin:"4px 0 10px"}}>曲の音域はAIの推定なので、おすすめ度は目安です</div>
+              <div style={S.artistSongGrid}>
+                {recSongs.slice(0,voiceCount).map(s=>(
+                  <button key={songKey(s)} style={S.artistSongItem} className="vm-voice-song" onClick={()=>handleSongSelect(s)}>
+                    <div style={{fontWeight:700,fontSize:14,color:"#e0e0f0"}}>{s.title} <span style={{fontWeight:400,fontSize:12,color:"#9090b0"}}>/ {s.artist}</span></div>
+                    {RecBadge({song:s})}
+                  </button>))}
+              </div>
+              {recSongs.length>voiceCount&&<button style={{...S.chip,display:"block",margin:"12px auto 0",padding:"12px 28px"}} onClick={()=>setVoiceCount(voiceCount+20)}>おすすめをさらに見る</button>}
+            </div>
+          )}
         </div>
 
         {/* アーティスト名検索 */}
@@ -11990,11 +12085,15 @@ function App(){
                       <span style={{...S.infoBadge,color:diffColor(matched.rhythmDiff)}}>リズム難易度 {diffLabel(matched.rhythmDiff)}</span>
                       <span style={{...S.infoBadge,color:diffColor(calcOverallDiff(matched)),fontWeight:700}}>総合 {diffLabel(calcOverallDiff(matched))}</span>
                     </div>
-                    {voice&&<div className="vm-voice-badge" style={{fontSize:13,fontWeight:700,color:judge(matched).color,margin:"4px 0"}}>{judge(matched).text}</div>}
+                    {RecBadge({song:matched,big:true})}
                     {matchedItunes?.previewUrl&&<button style={{...S.previewBtn,...(playing?.songId==="base"?S.previewBtnActive:{})}} onClick={()=>togglePreview(matchedItunes.previewUrl,"base")}>{playing?.songId==="base"?"⏹ 停止":"▶ 試聴 (30秒)"}</button>}
                     <button onClick={()=>toggleFavorite(matched)}
                       style={{marginTop:8,background:favorites.includes(`${matched.title}___${matched.artist}`)?"rgba(255,200,0,0.2)":"rgba(255,255,255,0.06)",border:"1px solid rgba(255,200,0,0.3)",borderRadius:8,fontSize:12,cursor:"pointer",padding:"6px 14px",color:favorites.includes(`${matched.title}___${matched.artist}`)?"#ffd060":"#9090b0"}}>
                       {favorites.includes(`${matched.title}___${matched.artist}`)?"★ お気に入り済み":"☆ お気に入りに追加"}
+                    </button>
+                    <button aria-pressed={ohako.includes(songKey(matched))} onClick={()=>toggleOhako(matched)}
+                      style={{marginTop:8,marginLeft:8,background:ohako.includes(songKey(matched))?"rgba(136,96,224,0.35)":"rgba(255,255,255,0.06)",border:"1px solid rgba(160,120,255,0.4)",borderRadius:8,fontSize:12,cursor:"pointer",padding:"6px 14px",color:ohako.includes(songKey(matched))?"#e0d0ff":"#9090b0"}}>
+                      {ohako.includes(songKey(matched))?"🎤 おはこに登録済み":"🎤 おはこに追加"}
                     </button>
                   </div>
                   <div style={S.rangeInfo} className="vm-range-info">
@@ -12026,7 +12125,7 @@ function App(){
           {results.length>0&&(
             <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
               {[
-                ...(voice?[{key:"voice",label:"🎙️ 声に合う順"}]:[]),
+                ...(recBy?[{key:"voice",label:"👍 おすすめ順"}]:[]),
                 {key:"popular",label:"🔥 人気順"},
                 {key:"easy",label:"🎵 歌いやすい順"},
                 {key:"range",label:"🎤 音域近い順"},
@@ -12041,7 +12140,7 @@ function App(){
               ))}
             </div>
           )}
-          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{voice:"🎙️ 声に合う順",popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
+          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{voice:"👍 おすすめ順",popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
               {results.length===0?<div style={S.notFound}><p style={{color:"#a0a0b0"}}>条件に合う曲が見つかりませんでした。</p></div>:(
                 <div style={S.resultGrid}>
                   {visibleSongs.map((song,i)=>{
@@ -12059,7 +12158,7 @@ function App(){
                           </button>
                         </div>
                         <div style={S.resultArtist}>{song.artist}</div>
-                        {voice&&<div className="vm-voice-badge" style={{fontSize:12,fontWeight:700,color:judge(song).color,margin:"4px 0"}}>{judge(song).text}</div>}
+                        {RecBadge({song})}
                         <div style={S.resultTags}><span style={S.tag}>{song.genre}</span><span style={S.tag}>跳躍 {"★".repeat(song.leap)}{"☆".repeat(5-song.leap)}</span><span style={S.tag}>高音 {"★".repeat(song.highNoteFreq)}{"☆".repeat(5-song.highNoteFreq)}</span></div>
                         <div style={{...S.resultTags,marginTop:4}}><span style={{...S.tag,color:tl.color}}>🥁 {song.tempo}BPM · {tl.label}</span><span style={S.tag}>{RHYTHM_LABEL[song.rhythmType].icon} {RHYTHM_LABEL[song.rhythmType].label}</span><span style={{...S.tag,color:diffColor(song.rhythmDiff)}}>リズム {diffLabel(song.rhythmDiff)}</span></div>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginTop:6}}><span style={{fontSize:10,color:"#707080",whiteSpace:"nowrap"}}>総合難易度</span><div style={{flex:1,height:4,background:"rgba(255,255,255,0.06)",borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",width:(od/5*100)+"%",background:diffColor(od),borderRadius:2}}/></div><span style={{fontSize:10,color:diffColor(od),whiteSpace:"nowrap"}}>{diffLabel(od)}</span></div>
