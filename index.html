@@ -11055,6 +11055,297 @@ function sortSongs(list, mode, base) {
   });
 }
 
+// ── 声域測定 ──────────────────────────────
+// カラオケでよく使う呼び方（mid2A、hiAなど）。A〜G#で1つの区切り
+function karaokeNote(m){
+  const g=Math.floor((m-33)/12),pre=["low","mid1","mid2","hi","hihi","hihihi"][g];
+  return pre?pre+["A","A#","B","C","C#","D","D#","E","F","F#","G","G#"][(m-33)%12]:"";
+}
+const noteName=m=>karaokeNote(m)?`${midiToNote(m)}（${karaokeNote(m)}）`:midiToNote(m);
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
+const VOICE_KEY="voicematch_voice";
+
+// 声の高さを調べる（YIN法）。声がなければnull
+function detectPitch(buf,rate){
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];
+  if(Math.sqrt(rms/buf.length)<0.006)return null;
+  const minT=Math.floor(rate/1200),maxT=Math.floor(rate/60),W=Math.min(1024,buf.length-maxT);
+  const d=new Float32Array(maxT+1);let sum=0,tau=-1;
+  for(let t=1;t<=maxT;t++){
+    let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x;}
+    sum+=s;d[t]=sum?s*t/sum:1;
+  }
+  for(let t=minT;t<maxT;t++)if(d[t]<0.15){while(t+1<maxT&&d[t+1]<d[t])t++;tau=t;break;}
+  if(tau<1)return null;
+  const a=d[tau-1],b=d[tau],c=d[tau+1],den=a+c-2*b;
+  return 69+12*Math.log2(rate/(tau+(den?(a-c)/(2*den):0))/440);
+}
+
+// 次に測る音。楽な間は2つずつ進み、きつくなったら1つずつ細かく調べる
+function nextNote(res,start,dir){
+  let b=null,last=start;
+  for(let n=start;n>=24&&n<=96;n+=dir)if(res[n]){if(res[n]!=="easy"){b=n;break;}last=n;}
+  let n;
+  if(b===null)n=last+(res[start]?2*dir:0);
+  else if(b!==start&&!res[b-dir])n=b-dir;
+  else{n=b;while(res[n]&&res[n]!=="no")n+=dir;if(res[n]==="no")return null;}
+  return n<28||n>93?null:n;
+}
+function rangeEdges(res,start,dir){
+  let easy=start,max=start,ok=true;
+  for(let n=start;n>=24&&n<=96;n+=dir){if(!res[n])continue;if(res[n]==="no")break;max=n;if(res[n]==="easy"&&ok)easy=n;else ok=false;}
+  return{easy,max};
+}
+
+// 曲と声域を比べる。rank が小さいほど歌いやすい
+function judgeSong(song,p,useFalsetto){
+  if(!p)return null;
+  const eh=useFalsetto&&p.falsettoEasyHigh?Math.max(p.easyHigh,p.falsettoEasyHigh):p.easyHigh;
+  const mh=useFalsetto&&p.falsettoMaxHigh?Math.max(p.maxHigh,p.falsettoMaxHigh):p.maxHigh;
+  const{low,high}=song.vocalRange;
+  const easy=s=>low+s>=p.easyLow&&high+s<=eh,max=s=>low+s>=p.maxLow&&high+s<=mh;
+  const key=k=>`キーを${Math.abs(k)}つ${k<0?"下げれば":"上げれば"}`;
+  const find=f=>{for(let k=1;k<=6;k++){if(f(-k))return -k;if(f(k))return k;}return 0;};
+  if(easy(0))return{rank:0,color:"#60d090",text:"◎ 気持ちよく歌える"};
+  const k=find(easy);
+  if(max(0))return{rank:10,color:"#e8c040",text:"△ がんばれば届く"+(k?`（${key(k)}◎）`:"")};
+  if(k)return{rank:Math.abs(k),color:"#70b8f0",text:`○ ${key(k)}歌える`};
+  for(const oct of[-12,12]){
+    const o=oct<0?"1オクターブ下で":"1オクターブ上で";
+    if(easy(oct))return{rank:7,color:"#70b8f0",text:`○ ${o}歌える`};
+    const j=find(s=>easy(oct+s));
+    if(j)return{rank:8+Math.abs(j)/10,color:"#70b8f0",text:`○ ${o}、${key(j)}歌える`};
+  }
+  const m=find(max);
+  if(m)return{rank:11,color:"#e8c040",text:`△ ${key(m)}ぎりぎり届く`};
+  return{rank:20,color:"#e07070",text:"✕ 音域が広くて難しい"};
+}
+
+async function loadVoice(){
+  const{data}=await supabase.from("voice_profiles").select("*").order("created_at",{ascending:false}).limit(1);
+  const r=data?.[0];
+  return r?{easyLow:r.easy_low,easyHigh:r.easy_high,maxLow:r.max_low,maxHigh:r.max_high,falsettoEasyHigh:r.falsetto_easy_high,falsettoMaxHigh:r.falsetto_max_high,method:r.method,notes:r.notes}:null;
+}
+async function saveVoice(p){
+  const{error}=await supabase.from("voice_profiles").insert([{easy_low:p.easyLow,easy_high:p.easyHigh,max_low:p.maxLow,max_high:p.maxHigh,falsetto_easy_high:p.falsettoEasyHigh??null,falsetto_max_high:p.falsettoMaxHigh??null,method:p.method,notes:p.notes||[]}]);
+  return !error;
+}
+function localVoice(p){
+  try{
+    if(p===null)localStorage.removeItem(VOICE_KEY);
+    else if(p)localStorage.setItem(VOICE_KEY,JSON.stringify(p));
+    else return JSON.parse(localStorage.getItem(VOICE_KEY)||"null");
+  }catch(e){}
+  return null;
+}
+
+function VoiceTest({S,prev,onDone,onClose}){
+  const[step,setStep]=React.useState("intro"); // intro / manual / base / test / result
+  const[mode,setMode]=React.useState("chest"); // chest / both
+  const[phase,setPhase]=React.useState("up"); // up / down / falsetto
+  const[note,setNote]=React.useState(null);
+  const[status,setStatus]=React.useState("idle"); // tone / listen / held / missed
+  const[heard,setHeard]=React.useState(null);
+  const[progress,setProgress]=React.useState(0);
+  const[msg,setMsg]=React.useState("");
+  const[result,setResult]=React.useState(null);
+  const[mLow,setMLow]=React.useState(48);
+  const[mHigh,setMHigh]=React.useState(64);
+  const au=React.useRef({run:0});
+  const data=React.useRef({up:{},down:{},falsetto:{},start:0,fStart:0,shaky:false,notes:[]});
+
+  function stopAudio(){
+    const a=au.current;a.run++;
+    if(a.stream)a.stream.getTracks().forEach(t=>t.stop());
+    if(a.ctx)a.ctx.close().catch(()=>{});
+    a.stream=a.ctx=null;
+  }
+  React.useEffect(()=>()=>stopAudio(),[]);
+
+  async function start(){
+    setMsg("");
+    try{
+      const C=window.AudioContext||window.webkitAudioContext;
+      const a=au.current;a.ctx=new C();a.ctx.resume();
+      a.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      await a.ctx.resume();
+      a.an=a.ctx.createAnalyser();a.an.fftSize=4096;
+      a.src=a.ctx.createMediaStreamSource(a.stream);a.src.connect(a.an);
+    }catch(e){
+      stopAudio();
+      setMsg("マイクを使えませんでした。ブラウザのマイクの許可を確認するか、LINEなどのアプリ内ではなくSafariやChromeで開いてください。下の「マイクなしで選ぶ」も使えます。");
+      return;
+    }
+    data.current={up:{},down:{},falsetto:{},start:0,fStart:0,shaky:false,notes:[]};
+    setStep("base");listenBase();
+  }
+
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  function readPitch(){
+    const a=au.current;if(!a.an)return null;
+    const buf=new Float32Array(a.an.fftSize);a.an.getFloatTimeDomainData(buf);
+    return detectPitch(buf.subarray(buf.length-2048),a.ctx.sampleRate);
+  }
+  function playTone(m,sec){
+    const{ctx}=au.current;if(!ctx)return;
+    const g=ctx.createGain(),t=ctx.currentTime;g.connect(ctx.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.03);g.gain.setValueAtTime(0.25,t+sec-0.1);g.gain.linearRampToValueAtTime(0,t+sec);
+    // スマホの小さなスピーカーでも低い音が聞こえるように、倍音を足す
+    [[1,1],[2,0.5],[3,0.3],[4,0.15]].forEach(([k,v])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=midiHz(m)*k;og.gain.value=v*0.5;o.connect(og);og.connect(g);o.start(t);o.stop(t+sec);});
+  }
+  // 声を聞く。targetがあればその高さ、なければ好きな高さで、needミリ秒伸ばせたら返す
+  async function listen(target,need,limit){
+    const run=++au.current.run,t0=Date.now();
+    let hold=[],holdStart=0,lastGood=0,recent=[];
+    setProgress(0);setHeard(null);
+    while(au.current.run===run){
+      const now=Date.now(),raw=readPitch();
+      if(raw!==null){recent.push(raw);if(recent.length>5)recent.shift();}else recent=[];
+      const p=recent.length>=3?[...recent].sort((x,y)=>x-y)[recent.length>>1]:null;
+      setHeard(p);
+      const ref=target??(hold.length?hold[0]:p);
+      if(p!==null&&Math.abs(p-ref)<=(target===null?1.2:0.8)){
+        if(!hold.length)holdStart=now;
+        hold.push(p);lastGood=now;
+      }else if(hold.length&&now-lastGood>350)hold=[];
+      const held=hold.length?lastGood-holdStart:0;
+      setProgress(Math.min(1,held/need));
+      if(held>=need&&hold.length>10){
+        const av=hold.reduce((x,y)=>x+y,0)/hold.length;
+        return{note:Math.round(av),sd:Math.sqrt(hold.reduce((x,y)=>x+(y-av)**2,0)/hold.length)};
+      }
+      if(!hold.length&&now-t0>limit)return{missed:true};
+      if(now-t0>limit*2)return{missed:true};
+      await wait(45);
+    }
+    return null; // 中断
+  }
+  async function listenBase(){
+    setStatus("listen");
+    const r=await listen(null,1500,15000);
+    if(!r)return;
+    if(r.missed){setStatus("missed");return;}
+    const s=Math.max(38,Math.min(76,r.note)),d=data.current;
+    d.start=s;setPhase("up");setStep("test");ask(s);
+  }
+  async function ask(n){
+    setNote(n);setStatus("tone");setHeard(null);setProgress(0);
+    const run=++au.current.run;
+    playTone(n,1);await wait(1300);
+    if(au.current.run!==run)return;
+    setStatus("listen");
+    const r=await listen(n,2000,7000);
+    if(!r)return;
+    data.current.shaky=!r.missed&&r.sd>0.35;
+    setStatus(r.missed?"missed":"held");
+  }
+  function answer(v){
+    const d=data.current;
+    if(v==="easy"&&d.shaky)v="hard"; // 声がふらついた音は「楽」に入れない
+    d[phase][note]=v;d.notes.push({p:phase,n:note,r:v});
+    const s=phase==="falsetto"?d.fStart:d.start,dir=phase==="down"?-1:1;
+    const n=nextNote(d[phase],s,dir);
+    if(n!==null){ask(n);return;}
+    if(phase==="up"){
+      d.down[d.start]=d.up[d.start]==="no"?"hard":d.up[d.start];
+      setPhase("down");ask(nextNote(d.down,d.start,-1));return;
+    }
+    if(phase==="down"&&mode==="both"){
+      d.fStart=rangeEdges(d.up,d.start,1).easy;setPhase("falsetto");ask(d.fStart);return;
+    }
+    finish();
+  }
+  function finish(){
+    const d=data.current,u=rangeEdges(d.up,d.start,1),w=rangeEdges(d.down,d.start,-1);
+    stopAudio();
+    if(u.easy-w.easy<3){setMsg("うまく測れませんでした。静かな場所で、もう一度試してください。");setStep("intro");return;}
+    const p={easyLow:w.easy,easyHigh:u.easy,maxLow:w.max,maxHigh:u.max,falsettoEasyHigh:null,falsettoMaxHigh:null,method:"mic",notes:d.notes};
+    if(mode==="both"&&d.falsetto[d.fStart]!=="no"){const f=rangeEdges(d.falsetto,d.fStart,1);p.falsettoEasyHigh=f.easy;p.falsettoMaxHigh=f.max;}
+    setResult(p);setStep("result");
+  }
+  function finishManual(){
+    if(mHigh-mLow<3){setMsg("高い音は、低い音より上を選んでください。");return;}
+    setResult({easyLow:mLow,easyHigh:mHigh,maxLow:mLow-1,maxHigh:mHigh+2,falsettoEasyHigh:null,falsettoMaxHigh:null,method:"manual",notes:[]});setStep("result");
+  }
+  async function manualTone(m){const a=au.current;if(!a.ctx){const C=window.AudioContext||window.webkitAudioContext;a.ctx=new C();}await a.ctx.resume();playTone(m,1);}
+  const close=()=>{stopAudio();onClose();};
+
+  const btn={...S.modalBtn,...S.modalBtnPrimary},sub={...S.modalBtn,...S.modalBtnSecondary};
+  const text={color:"#b0b0c8",fontSize:14,lineHeight:1.7,margin:"0 0 14px"};
+  const diff=heard!==null&&note!==null?heard-note:null;
+  const hint=heard===null?"「あー」と伸ばしてください":Math.abs(diff)<=0.8?"いい感じ！そのまま":Math.abs(Math.abs(diff)-12)<1?(diff>0?"1オクターブ高いです":"1オクターブ低いです"):diff>0?"もう少し低く ↓":"もう少し高く ↑";
+  const label={up:"① 高い音（地声）",down:"② 低い音",falsetto:"③ 高い音（裏声）"}[phase];
+  const bar=<div style={{height:10,borderRadius:5,background:"rgba(255,255,255,0.08)",overflow:"hidden",margin:"14px 0"}}><div style={{height:"100%",width:progress*100+"%",background:"linear-gradient(90deg,#8860e0,#60d090)"}}/></div>;
+  const pick=(v,set,l)=>(<div style={{marginBottom:12}}>
+    <div style={{color:"#b0b0c8",fontSize:13,marginBottom:6}}>{l}</div>
+    <div style={{display:"flex",gap:8}}>
+      <select aria-label={l} value={v} onChange={e=>set(Number(e.target.value))} style={{flex:1,minWidth:0,padding:12,borderRadius:10,background:"#262638",color:"#e0e0f0",border:"1px solid rgba(255,255,255,0.15)",fontSize:16}}>
+        {Array.from({length:50},(_,i)=>i+36).map(m=><option key={m} value={m}>{noteName(m)}</option>)}
+      </select>
+      <button style={{...sub,flex:"0 0 auto",padding:"0 16px"}} onClick={()=>manualTone(v)}>♪ 聞く</button>
+    </div></div>);
+
+  return(
+    <div style={S.modalOverlay}>
+      <div style={S.modal} className="vm-modal" role="dialog" aria-label="声域を測る">
+        <div style={S.modalTitle} className="vm-modal-title">🎙️ 声域を測る</div>
+        {msg&&<p style={{color:"#f09090",fontSize:13,lineHeight:1.6,margin:"0 0 12px"}}>{msg}</p>}
+
+        {step==="intro"&&(<>
+          <p style={text}>お手本の音に合わせて「あー」と2秒伸ばすだけです。<b style={{color:"#e0e0f0"}}>楽に出る範囲</b>と<b style={{color:"#e0e0f0"}}>ぎりぎり出る範囲</b>を分けて測ります。</p>
+          <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
+            {[["chest","地声だけ","2〜3分くらい"],["both","地声＋裏声","4〜5分くらい"]].map(([k,t,d])=>(
+              <button key={k} aria-pressed={mode===k} onClick={()=>setMode(k)} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",borderRadius:12,cursor:"pointer",fontSize:15,fontWeight:700,color:mode===k?"#e0d0ff":"#a0a0c0",background:mode===k?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",border:"1px solid "+(mode===k?"#a080f0":"rgba(255,255,255,0.12)")}}>
+                <span>{mode===k?"● ":"○ "}{t}</span><span style={{fontSize:12,fontWeight:400}}>{d}</span>
+              </button>))}
+          </div>
+          <p style={{...text,fontSize:12,color:"#9090b0"}}>静かな場所がおすすめです。のどが痛くなったら、すぐやめてください。声は録音も送信もしません。</p>
+          <div style={S.modalBtnRow}><button style={sub} onClick={close}>やめる</button><button style={btn} onClick={start}>測定を始める</button></div>
+          <button onClick={()=>{setMsg("");setStep("manual");}} style={{display:"block",margin:"14px auto 0",padding:8,background:"none",border:"none",color:"#a0a0c8",fontSize:13,textDecoration:"underline",cursor:"pointer"}}>マイクなしで選ぶ</button>
+        </>)}
+
+        {step==="manual"&&(<>
+          <p style={text}>音を聞きながら、<b style={{color:"#e0e0f0"}}>楽に出せる</b>一番低い音と高い音を選んでください。</p>
+          {pick(mLow,setMLow,"楽に出る一番低い音")}{pick(mHigh,setMHigh,"楽に出る一番高い音")}
+          <div style={S.modalBtnRow}><button style={sub} onClick={()=>{setMsg("");setStep("intro");}}>戻る</button><button style={btn} onClick={finishManual}>これで決める</button></div>
+        </>)}
+
+        {step==="base"&&(<>
+          <p style={text}>まず、<b style={{color:"#e0e0f0"}}>普段しゃべるくらいの高さ</b>で「あー」と伸ばしてください。</p>
+          <div style={{textAlign:"center",fontSize:22,fontWeight:700,color:"#e0e0f0",minHeight:32}}>{status==="missed"?"声が聞こえませんでした":heard!==null?"聞こえています":"聞いています…"}</div>
+          {bar}
+          <div style={S.modalBtnRow}><button style={sub} onClick={close}>やめる</button>{status==="missed"&&<button style={btn} onClick={listenBase}>もう一回</button>}</div>
+        </>)}
+
+        {step==="test"&&(<>
+          <div style={{color:"#a0a0c0",fontSize:13}}>{label}{phase==="falsetto"&&"　裏声で出してください"}</div>
+          <div style={{textAlign:"center",margin:"14px 0 4px",fontSize:30,fontWeight:700,color:"#e0d0ff"}} data-note={note}>{noteName(note)}</div>
+          <div style={{textAlign:"center",fontSize:16,minHeight:26,color:status==="held"?"#60d090":"#c8c8e0"}} aria-live="polite">
+            {status==="tone"?"♪ お手本を聞いてください":status==="listen"?hint:status==="held"?(data.current.shaky?"出ました。少しふらつきました":"きれいに出ました！"):"うまく聞き取れませんでした"}
+          </div>
+          {bar}
+          {status==="held"&&<div style={S.modalBtnRow}><button style={btn} onClick={()=>answer("easy")}>😊 楽</button><button style={sub} onClick={()=>answer("hard")}>😣 きつい</button></div>}
+          <div style={{...S.modalBtnRow,marginTop:8}}>
+            <button style={sub} onClick={()=>ask(note)}>もう一回</button>
+            <button style={sub} onClick={()=>answer("no")}>出ない</button>
+          </div>
+          <button onClick={close} style={{display:"block",margin:"12px auto 0",padding:8,background:"none",border:"none",color:"#9090b0",fontSize:13,cursor:"pointer"}}>測定をやめる</button>
+        </>)}
+
+        {step==="result"&&result&&(<>
+          <p style={{...text,textAlign:"center"}}>あなたが楽に歌える範囲</p>
+          <div style={{textAlign:"center",fontSize:22,fontWeight:700,color:"#60d090",marginBottom:12}}>{noteName(result.easyLow)} 〜 {noteName(result.easyHigh)}</div>
+          <div style={{fontSize:14,color:"#b0b0c8",lineHeight:1.9,marginBottom:14}}>
+            {result.method==="mic"&&<div>ぎりぎり出る範囲：{midiToNote(result.maxLow)} 〜 {midiToNote(result.maxHigh)}</div>}
+            {result.falsettoEasyHigh&&<div>裏声：楽に {noteName(result.falsettoEasyHigh)} まで／ぎりぎり {midiToNote(result.falsettoMaxHigh)}</div>}
+            {prev&&prev.easyHigh!==result.easyHigh&&<div style={{color:result.easyHigh>prev.easyHigh?"#60d090":"#b0b0c8"}}>前回より、楽に出る高さが半音{Math.abs(result.easyHigh-prev.easyHigh)}つ{result.easyHigh>prev.easyHigh?"上がりました":"下がりました"}</div>}
+          </div>
+          <div style={S.modalBtnRow}><button style={sub} onClick={()=>{setResult(null);setStep("intro");}}>測り直す</button><button style={btn} onClick={()=>onDone(result)}>合う曲を見る</button></div>
+        </>)}
+      </div>
+    </div>);
+}
+
 function App(){
   const [songDB, setSongDB] = React.useState(()=>loadSongDB());
   const [dbLoading, setDbLoading] = React.useState(true);
@@ -11071,6 +11362,11 @@ function App(){
   const [authSuccess, setAuthSuccess] = React.useState("");
   const [showFavorites, setShowFavorites] = React.useState(false);
   const [displayCount, setDisplayCount] = React.useState(20);
+  const [voice, setVoice] = React.useState(()=>localVoice());
+  const [showVoice, setShowVoice] = React.useState(false);
+  const [showVoiceSongs, setShowVoiceSongs] = React.useState(false);
+  const [useFalsetto, setUseFalsetto] = React.useState(true);
+  const [voiceCount, setVoiceCount] = React.useState(20);
   const [sortMode, setSortMode] = React.useState("popular"); // popular, easy, range, tempo
   const [artistQuery,setArtistQuery]=React.useState("");
   const [titleQuery,setTitleQuery]=React.useState("");
@@ -11115,8 +11411,14 @@ function App(){
         setTimeout(async () => {
           const favs = await getFavorites(session.user.id);
           setFavorites(favs.map(f => `${f.song_title}___${f.song_artist}`));
+          if (event !== "INITIAL_SESSION" && event !== "SIGNED_IN") return;
+          // ログイン前に測った声域があれば、アカウントに保存する
+          const local = localVoice();
+          if (local && await saveVoice(local)) localVoice(null);
+          setVoice(await loadVoice() || local);
         }, 0);
       } else {
+        if (event === "SIGNED_OUT") { setVoice(null); setShowVoiceSongs(false); }
         setCurrentUser(null);
         setFavorites([]);
       }
@@ -11175,10 +11477,22 @@ function App(){
     setSearched(false);
   }
 
+  // 声域に合う順（同じ歌いやすさなら人気順）
+  const judge=song=>judgeSong(song,voice,useFalsetto);
+  const byVoice=list=>[...list].map(s=>[judge(s).rank,s]).sort((a,b)=>a[0]-b[0]||(b[1].popularity||0)-(a[1].popularity||0)).map(x=>x[1]);
+  const voiceSongs=React.useMemo(()=>voice?byVoice(songDB):[],[voice,useFalsetto,songDB]);
+  const easyCount=React.useMemo(()=>voice?songDB.filter(s=>judge(s).rank===0).length:0,[voice,useFalsetto,songDB]);
+  const keyCount=React.useMemo(()=>voice?songDB.filter(s=>{const k=judge(s).rank;return k>0&&k<10;}).length:0,[voice,useFalsetto,songDB]);
+  async function handleVoiceDone(p){
+    setVoice(p);setShowVoice(false);setShowVoiceSongs(true);setVoiceCount(20);setUseFalsetto(true);
+    if(!currentUser)localVoice(p);
+    else if(!(await saveVoice(p)))alert("声域を保存できませんでした。この画面を閉じると消えるので、あとでもう一度測ってください。");
+  }
+
   // 画面に出す曲（並び替え済み・20曲ずつ）
   const visibleSongs = React.useMemo(
-    ()=>matched?sortSongs(results,sortMode,matched).slice(0,displayCount):[],
-    [results,sortMode,displayCount,matched]);
+    ()=>matched?(sortMode==="voice"&&voice?byVoice(results):sortSongs(results,sortMode,matched)).slice(0,displayCount):[],
+    [results,sortMode,displayCount,matched,voice,useFalsetto]);
 
   // 画面に出ている曲の分だけ、ジャケットと試聴を取りに行く
   React.useEffect(()=>{
@@ -11199,7 +11513,7 @@ function App(){
   const latestSong=React.useRef(null);
   // 曲を直接選択
   async function handleSongSelect(song){
-    latestSong.current=song;
+    latestSong.current=song;setShowVoiceSongs(false);
     setSearched(true);setArtistSongs([]);
     setArtistCandidates([]);setTitleCandidates([]);setDisplayCount(20);
     setMatched(song);setResults(computeResults(song,filters));
@@ -11550,6 +11864,42 @@ function App(){
           </div>
         )}
 
+        {/* 声域 */}
+        <div style={{background:"rgba(136,96,224,0.1)",border:"1px solid rgba(160,120,255,0.25)",borderRadius:14,padding:16,marginBottom:16}}>
+          {!voice?(
+            <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
+              <div style={{flex:"1 1 200px"}}>
+                <div style={{fontSize:15,fontWeight:700,color:"#e0d0ff"}}>🎙️ 自分の声に合う曲を探す</div>
+                <div style={{fontSize:12,color:"#a0a0c0",marginTop:4}}>声域を測ると、歌いやすい曲とちょうどいいキーがわかります</div>
+              </div>
+              <button style={{...S.searchBtn,padding:"12px 20px"}} onClick={()=>setShowVoice(true)}>声域を測る</button>
+            </div>
+          ):(<>
+            <div style={{fontSize:12,color:"#a0a0c0"}}>あなたが楽に歌える範囲</div>
+            <div style={{fontSize:16,fontWeight:700,color:"#e0d0ff",margin:"4px 0 12px"}}>{noteName(voice.easyLow)} 〜 {noteName(useFalsetto&&voice.falsettoEasyHigh?Math.max(voice.easyHigh,voice.falsettoEasyHigh):voice.easyHigh)}</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              <button style={{...S.searchBtn,padding:"10px 16px"}} onClick={()=>{setVoiceCount(20);setShowVoiceSongs(!showVoiceSongs);}}>{showVoiceSongs?"閉じる":"🎵 声に合う曲を見る"}</button>
+              {voice.falsettoEasyHigh&&<button aria-pressed={useFalsetto} style={{...S.chip,...(useFalsetto?S.chipOn:{})}} onClick={()=>setUseFalsetto(!useFalsetto)}>裏声も使う：{useFalsetto?"オン":"オフ"}</button>}
+              <button style={S.chip} onClick={()=>setShowVoice(true)}>測り直す</button>
+            </div>
+            {showVoiceSongs&&(
+              <div style={{marginTop:16}}>
+                <div style={{fontSize:14,fontWeight:700,color:"#c0c0d8"}}>そのままのキーで気持ちよく歌える曲：{easyCount}曲</div>
+                <div style={{fontSize:13,color:"#70b8f0",marginTop:4}}>キーを変えれば歌える曲：{keyCount}曲</div>
+                <div style={{fontSize:12,color:"#9090b0",margin:"4px 0 10px"}}>曲の音域はAIの推定なので、目安です</div>
+                <div style={S.artistSongGrid}>
+                  {voiceSongs.slice(0,voiceCount).map(s=>{const j=judge(s);return(
+                    <button key={songKey(s)} style={S.artistSongItem} className="vm-voice-song" onClick={()=>handleSongSelect(s)}>
+                      <div style={{fontWeight:700,fontSize:14,color:"#e0e0f0"}}>{s.title} <span style={{fontWeight:400,fontSize:12,color:"#9090b0"}}>/ {s.artist}</span></div>
+                      <div style={{fontSize:12,color:j.color,marginTop:3}}>{j.text}</div>
+                    </button>);})}
+                </div>
+                {voiceSongs.length>voiceCount&&<button style={{...S.chip,display:"block",margin:"12px auto 0",padding:"12px 28px"}} onClick={()=>setVoiceCount(voiceCount+20)}>声に合う曲をさらに見る</button>}
+              </div>
+            )}
+          </>)}
+        </div>
+
         {/* アーティスト名検索 */}
         <div style={{marginBottom:8,position:"relative"}}>
           <div style={S.searchBox} className="vm-search-box">
@@ -11640,6 +11990,7 @@ function App(){
                       <span style={{...S.infoBadge,color:diffColor(matched.rhythmDiff)}}>リズム難易度 {diffLabel(matched.rhythmDiff)}</span>
                       <span style={{...S.infoBadge,color:diffColor(calcOverallDiff(matched)),fontWeight:700}}>総合 {diffLabel(calcOverallDiff(matched))}</span>
                     </div>
+                    {voice&&<div className="vm-voice-badge" style={{fontSize:13,fontWeight:700,color:judge(matched).color,margin:"4px 0"}}>{judge(matched).text}</div>}
                     {matchedItunes?.previewUrl&&<button style={{...S.previewBtn,...(playing?.songId==="base"?S.previewBtnActive:{})}} onClick={()=>togglePreview(matchedItunes.previewUrl,"base")}>{playing?.songId==="base"?"⏹ 停止":"▶ 試聴 (30秒)"}</button>}
                     <button onClick={()=>toggleFavorite(matched)}
                       style={{marginTop:8,background:favorites.includes(`${matched.title}___${matched.artist}`)?"rgba(255,200,0,0.2)":"rgba(255,255,255,0.06)",border:"1px solid rgba(255,200,0,0.3)",borderRadius:8,fontSize:12,cursor:"pointer",padding:"6px 14px",color:favorites.includes(`${matched.title}___${matched.artist}`)?"#ffd060":"#9090b0"}}>
@@ -11675,6 +12026,7 @@ function App(){
           {results.length>0&&(
             <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
               {[
+                ...(voice?[{key:"voice",label:"🎙️ 声に合う順"}]:[]),
                 {key:"popular",label:"🔥 人気順"},
                 {key:"easy",label:"🎵 歌いやすい順"},
                 {key:"range",label:"🎤 音域近い順"},
@@ -11689,7 +12041,7 @@ function App(){
               ))}
             </div>
           )}
-          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
+          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{voice:"🎙️ 声に合う順",popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
               {results.length===0?<div style={S.notFound}><p style={{color:"#a0a0b0"}}>条件に合う曲が見つかりませんでした。</p></div>:(
                 <div style={S.resultGrid}>
                   {visibleSongs.map((song,i)=>{
@@ -11707,6 +12059,7 @@ function App(){
                           </button>
                         </div>
                         <div style={S.resultArtist}>{song.artist}</div>
+                        {voice&&<div className="vm-voice-badge" style={{fontSize:12,fontWeight:700,color:judge(song).color,margin:"4px 0"}}>{judge(song).text}</div>}
                         <div style={S.resultTags}><span style={S.tag}>{song.genre}</span><span style={S.tag}>跳躍 {"★".repeat(song.leap)}{"☆".repeat(5-song.leap)}</span><span style={S.tag}>高音 {"★".repeat(song.highNoteFreq)}{"☆".repeat(5-song.highNoteFreq)}</span></div>
                         <div style={{...S.resultTags,marginTop:4}}><span style={{...S.tag,color:tl.color}}>🥁 {song.tempo}BPM · {tl.label}</span><span style={S.tag}>{RHYTHM_LABEL[song.rhythmType].icon} {RHYTHM_LABEL[song.rhythmType].label}</span><span style={{...S.tag,color:diffColor(song.rhythmDiff)}}>リズム {diffLabel(song.rhythmDiff)}</span></div>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginTop:6}}><span style={{fontSize:10,color:"#707080",whiteSpace:"nowrap"}}>総合難易度</span><div style={{flex:1,height:4,background:"rgba(255,255,255,0.06)",borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",width:(od/5*100)+"%",background:diffColor(od),borderRadius:2}}/></div><span style={{fontSize:10,color:diffColor(od),whiteSpace:"nowrap"}}>{diffLabel(od)}</span></div>
@@ -11746,6 +12099,8 @@ function App(){
           </div>
         )}
       </div>
+
+      {showVoice&&<VoiceTest S={S} prev={voice} onDone={handleVoiceDone} onClose={()=>setShowVoice(false)}/>}
 
       {/* 認証モーダル */}
       {showAuth&&(
