@@ -6,7 +6,7 @@
 <title>VoiceMatch</title>
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
 <style>
@@ -12070,6 +12070,9 @@ const INITIAL_SONGS = [
 // ── Supabase設定 ──────────────────────────────
 const SUPABASE_URL = "https://qnsidtuqmzyxtymjjrjt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rMlfXlLVCwhfEYoPT7aYyg_1u5xuopE";
+// パスワード再設定メールのリンクから開かれたか（ログイン処理でURLが消える前に記録）
+const OPENED_FROM_RESET = window.location.hash.includes("type=recovery");
+const RESET_LINK_EXPIRED = window.location.hash.includes("error_code=otp_expired");
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ── 認証関連 ──────────────────────────────
@@ -12377,14 +12380,37 @@ async function fetchItunesInfo(title,artist){
 }
 
 // ── AI（Claude）で曲データを自動生成（Vercel経由）──────────────────
-async function fetchSongDataFromAI(title, artist) {
-  const res = await fetch("/api/analyze", {
+async function callAI(path, body) {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw new Error("AI機能を使うにはログインしてください。");
+  const res = await fetch(path, {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ title, artist })
+    headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+    body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error("API error");
-  return await res.json();
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || "AIの取得に失敗しました。もう一度試してください。");
+  return json;
+}
+async function fetchSongDataFromAI(title, artist) {
+  return await callAI("/api/analyze", { title, artist });
+}
+
+const songKey = s => `${s.title}___${s.artist}`;
+const itunesCache = {}; // 一度取った曲情報は使い回す
+
+function sortSongs(list, mode, base) {
+  return [...list].sort((a,b)=>{
+    if(mode==="easy"){const da=calcOverallDiff(a),db=calcOverallDiff(b);return da!==db?da-db:b.score-a.score;}
+    if(mode==="popular")return (b.popularity||0)-(a.popularity||0);
+    if(mode==="range"){
+      const d=x=>Math.abs(x.vocalRange.low-base.vocalRange.low)+Math.abs(x.vocalRange.high-base.vocalRange.high);
+      return d(a)-d(b);
+    }
+    if(mode==="tempo")return Math.abs(a.tempo-base.tempo)-Math.abs(b.tempo-base.tempo);
+    return 0;
+  });
 }
 
 function App(){
@@ -12393,12 +12419,12 @@ function App(){
   const [extraCount, setExtraCount] = React.useState(0);
   const [currentUser, setCurrentUser] = React.useState(null);
   const [favorites, setFavorites] = React.useState([]);
-  const [showAuth, setShowAuth] = React.useState(false);
-  const [authMode, setAuthMode] = React.useState("login"); // login or signup
+  const [showAuth, setShowAuth] = React.useState(OPENED_FROM_RESET||RESET_LINK_EXPIRED);
+  const [authMode, setAuthMode] = React.useState(OPENED_FROM_RESET?"update":RESET_LINK_EXPIRED?"reset":"login"); // login / signup / reset / update
   const [authEmail, setAuthEmail] = React.useState("");
   const [authPassword, setAuthPassword] = React.useState("");
   const [authLoading, setAuthLoading] = React.useState(false);
-  const [authError, setAuthError] = React.useState("");
+  const [authError, setAuthError] = React.useState(RESET_LINK_EXPIRED?"リンクの期限が切れています。もう一度メールを送ってください。":"");
   const [authPassword2, setAuthPassword2] = React.useState("");
   const [authSuccess, setAuthSuccess] = React.useState("");
   const [showFavorites, setShowFavorites] = React.useState(false);
@@ -12439,11 +12465,15 @@ function App(){
       }
     })();
     // 認証状態の変化を監視
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { setAuthMode("update"); setShowAuth(true); }
       if (session?.user) {
         setCurrentUser(session.user);
-        const favs = await getFavorites(session.user.id);
-        setFavorites(favs.map(f => `${f.song_title}___${f.song_artist}`));
+        // この中で直接待つとログイン処理が固まることがあるため、少し後に実行する
+        setTimeout(async () => {
+          const favs = await getFavorites(session.user.id);
+          setFavorites(favs.map(f => `${f.song_title}___${f.song_artist}`));
+        }, 0);
       } else {
         setCurrentUser(null);
         setFavorites([]);
@@ -12501,20 +12531,40 @@ function App(){
     setSearched(false);
   }
 
+  // 画面に出す曲（並び替え済み・20曲ずつ）
+  const visibleSongs = React.useMemo(
+    ()=>matched?sortSongs(results,sortMode,matched).slice(0,displayCount):[],
+    [results,sortMode,displayCount,matched]);
+
+  // 画面に出ている曲の分だけ、ジャケットと試聴を取りに行く
+  React.useEffect(()=>{
+    let cancelled=false;
+    const queue=visibleSongs.filter(s=>!itunesCache[songKey(s)]);
+    async function worker(){
+      while(!cancelled&&queue.length){
+        const s=queue.shift();
+        const d=await fetchItunesInfo(s.title,s.artist);
+        if(d){itunesCache[songKey(s)]=d;if(!cancelled)setResultItunes({...itunesCache});}
+      }
+    }
+    setResultItunes({...itunesCache});
+    for(let i=0;i<4;i++)worker();
+    return()=>{cancelled=true;};
+  },[visibleSongs]);
+
+  const latestSong=React.useRef(null);
   // 曲を直接選択
   async function handleSongSelect(song){
-    setLoading(true);setSearched(true);setMatched(null);setResults([]);
-    setMatchedItunes(null);setResultItunes({});setArtistSongs([]);
+    latestSong.current=song;
+    setSearched(true);setArtistSongs([]);
     setArtistCandidates([]);setTitleCandidates([]);setDisplayCount(20);
-    setMatched(song);
-    const itunesData=await fetchItunesInfo(song.title,song.artist);
-    setMatchedItunes(itunesData);
-    const scored=computeResults(song,filters);
-    setResults(scored);
-    const map={};
-    await Promise.all(scored.map(async s=>{const d=await fetchItunesInfo(s.title,s.artist);if(d)map[s.id]=d;}));
-    setResultItunes(map);
-    setLoading(false);
+    setMatched(song);setResults(computeResults(song,filters));
+    const key=songKey(song);
+    setMatchedItunes(itunesCache[key]||null);
+    if(!itunesCache[key]){
+      const d=await fetchItunesInfo(song.title,song.artist);
+      if(d){itunesCache[key]=d;if(latestSong.current===song)setMatchedItunes(d);}
+    }
   }
 
   async function handleSearch(){
@@ -12526,11 +12576,8 @@ function App(){
     // アーティスト名だけ入力された場合 → 曲一覧表示
     if(aq&&!tq){
       const songs=songDB.filter(s=>fuzzyMatch(s.artist,aq));
-      if(songs.length>0){setArtistSongs(songs);setSearched(false);return;}
+      if(songs.length>0){setArtistSongs(songs);setMatched(null);setResults([]);setSearched(false);return;}
     }
-
-    setLoading(true);setSearched(true);setMatched(null);setResults([]);
-    setMatchedItunes(null);setResultItunes({});setArtistSongs([]);
 
     let found=null;
     if(aq&&tq){
@@ -12543,21 +12590,13 @@ function App(){
       found=songDB.find(s=>fuzzyMatch(s.artist,aq));
     }
 
-    if(found){
-      setMatched(found);
-      const itunesData=await fetchItunesInfo(found.title,found.artist);
-      setMatchedItunes(itunesData);
-      const scored=computeResults(found,filters);
-      setResults(scored);
-      const map={};
-      await Promise.all(scored.map(async s=>{const d=await fetchItunesInfo(s.title,s.artist);if(d)map[s.id]=d;}));
-      setResultItunes(map);
-    }
-    setLoading(false);
+    if(found){handleSongSelect(found);return;}
+    latestSong.current=null;
+    setSearched(true);setMatched(null);setResults([]);setArtistSongs([]);
   }
 
   function updateFilter(key,val){
-    const nf={...filters,[key]:val};setFilters(nf);
+    const nf={...filters,[key]:val};setFilters(nf);setDisplayCount(20);
     if(matched)setResults(computeResults(matched,nf));
   }
 
@@ -12575,54 +12614,8 @@ function App(){
       const data=await fetchSongDataFromAI(addTitle.trim(),addArtist.trim());
       setAddResult(data);
     }catch(e){
-      setAddError("AIの取得に失敗しました。もう一度試してください。");
+      setAddError(e.message);
     }
-    setAddLoading(false);
-  }
-
-  // アーティスト名で代表曲を一括取得
-  async function handleBulkAdd(){
-    if(!bulkArtist.trim())return;
-    setAddLoading(true);setAddError("");setBulkResults([]);
-    try{
-      const res=await fetch("/api/analyze",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({mode:"bulk",artist:bulkArtist.trim()})
-      });
-      if(!res.ok)throw new Error("API error");
-      const data=await res.json();
-      if(data.songs&&data.songs.length>0){
-        setBulkResults(data.songs);
-      } else {
-        setAddError("曲が見つかりませんでした。アーティスト名を確認してください。");
-      }
-    }catch(e){
-      setAddError("AIの取得に失敗しました。もう一度試してください。");
-    }
-    setAddLoading(false);
-  }
-
-  // 一括追加を確定
-  async function confirmBulkAdd(){
-    if(bulkResults.length===0)return;
-    setAddLoading(true);
-    let addedCount=0;
-    const newDB=[...songDB];
-    let nextId=Math.max(...songDB.map(s=>s.id))+1;
-    for(const song of bulkResults){
-      const already=songDB.some(s=>s.title===song.title&&s.artist===song.artist);
-      if(!already){
-        const saved=await saveSongToDB(song);
-        if(saved){
-          newDB.push({...song,id:nextId++});
-          addedCount++;
-        }
-      }
-    }
-    setSongDB(newDB);
-    saveSongDB(newDB);
-    setExtraCount(prev=>prev+addedCount);
     setAddLoading(false);
   }
 
@@ -12641,6 +12634,12 @@ function App(){
       await addFavorite(currentUser.id, song.title, song.artist);
       setFavorites(prev => [...prev, key]);
     }
+  }
+
+  // AI追加はログインした人だけ
+  function openAdd(){
+    if(currentUser){setAddError("");setShowAdd(true);return;}
+    setAuthMode("login");setAuthError("");setAuthSuccess("AIで曲を追加するにはログインが必要です。");setShowAuth(true);
   }
 
   // 認証処理
@@ -12671,6 +12670,16 @@ function App(){
       if (error) setAuthError("メール送信に失敗しました");
       else { setAuthSuccess("パスワードリセットメールを送りました！メールを確認してください。"); }
     }
+    else if (authMode === "update") {
+      if (authPassword.length < 6) setAuthError("パスワードは6文字以上にしてください");
+      else if (authPassword !== authPassword2) setAuthError("パスワードが一致しません");
+      else {
+        const { error } = await supabase.auth.updateUser({ password: authPassword });
+        if (error?.code === "same_password") setAuthError("今と同じパスワードは使えません");
+        else if (error) setAuthError("変更できませんでした。もう一度リセットメールを送ってください。");
+        else { setAuthPassword(""); setAuthPassword2(""); setAuthMode("login"); setShowAuth(false); alert("パスワードを変更しました！"); }
+      }
+    }
     setAuthLoading(false);
   }
 
@@ -12679,13 +12688,7 @@ function App(){
     if(!bulkArtist.trim())return;
     setAddLoading(true);setAddError("");setBulkResults([]);
     try{
-      const res=await fetch("/api/bulk-analyze",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({artist:bulkArtist.trim()})
-      });
-      if(!res.ok)throw new Error("API error");
-      const data=await res.json();
+      const data=await callAI("/api/bulk-analyze",{artist:bulkArtist.trim()});
       // すでにDBにある曲を除外
       const filtered=data.songs.filter(s=>
         !songDB.some(existing=>existing.title===s.title&&existing.artist===s.artist)
@@ -12696,7 +12699,7 @@ function App(){
         setBulkResults(filtered);
       }
     }catch(e){
-      setAddError("一括分析に失敗しました。もう一度試してください。");
+      setAddError(e.message);
     }
     setAddLoading(false);
   }
@@ -12879,7 +12882,7 @@ function App(){
           <div style={{background:"rgba(255,180,50,0.08)",border:"1px solid rgba(255,180,50,0.2)",borderRadius:14,padding:16,marginBottom:16}}>
             <div style={{fontSize:14,fontWeight:700,color:"#ffd060",marginBottom:12}}>⭐ お気に入り一覧</div>
             {favorites.length===0?(
-              <p style={{color:"#9090b0",fontSize:13}}>まだお気に入りがありません。曲の♡ボタンで追加できます！</p>
+              <p style={{color:"#9090b0",fontSize:13}}>まだお気に入りがありません。曲の☆ボタンで追加できます！</p>
             ):(
               <div style={{display:"flex",flexDirection:"column",gap:6}}>
                 {favorites.map(key=>{
@@ -12926,15 +12929,6 @@ function App(){
               ))}
             </div>
           )}
-          {/* もっと見るボタン */}
-          {results.length > displayCount && (
-            <div style={{textAlign:"center",marginTop:16}}>
-              <button onClick={()=>setDisplayCount(prev=>prev+20)}
-                style={{background:"rgba(136,96,224,0.2)",border:"1px solid rgba(136,96,224,0.4)",borderRadius:20,color:"#c0a0ff",padding:"10px 32px",fontSize:14,cursor:"pointer",fontWeight:700}}>
-                もっと見る（残り{results.length - displayCount}曲）
-              </button>
-            </div>
-          )}
         </div>
 
         {/* 曲名検索 */}
@@ -12978,7 +12972,7 @@ function App(){
         {/* 検索ボタン＆追加ボタン */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
           <button style={S.searchBtn} className="vm-search-btn" onClick={handleSearch}>🔍 検索</button>
-          <button style={{...S.addBtn,marginBottom:0}} className="vm-add-btn" onClick={()=>setShowAdd(true)}>✨ AIで曲を追加</button>
+          <button style={{...S.addBtn,marginBottom:0}} className="vm-add-btn" onClick={openAdd}>✨ AIで曲を追加</button>
           <span style={{fontSize:12,color:"#606070"}}>
             {dbLoading?"読み込み中...":`DB: ${songDB.length}曲`}
           </span>
@@ -13053,21 +13047,11 @@ function App(){
               ))}
             </div>
           )}
-          <div style={S.resultsHeader}><span style={S.resultsTitle}>🎤 歌いやすい順に表示</span><span style={S.resultCount}>{results.length}件</span></div>
+          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
               {results.length===0?<div style={S.notFound}><p style={{color:"#a0a0b0"}}>条件に合う曲が見つかりませんでした。</p></div>:(
                 <div style={S.resultGrid}>
-                  {[...results].sort((a,b)=>{
-                    if(sortMode==="easy"){const da=calcOverallDiff(a),db=calcOverallDiff(b);return da!==db?da-db:b.score-a.score;}
-                    if(sortMode==="popular"){return (b.popularity||0)-(a.popularity||0);}
-                    if(sortMode==="range"){
-                      const aD=Math.abs(a.vocalRange.low-(matched?.vocalRange?.low||55))+Math.abs(a.vocalRange.high-(matched?.vocalRange?.high||72));
-                      const bD=Math.abs(b.vocalRange.low-(matched?.vocalRange?.low||55))+Math.abs(b.vocalRange.high-(matched?.vocalRange?.high||72));
-                      return aD-bD;
-                    }
-                    if(sortMode==="tempo"){return Math.abs(a.tempo-(matched?.tempo||120))-Math.abs(b.tempo-(matched?.tempo||120));}
-                    return 0;
-                  }).slice(0,displayCount).map((song,i)=>{
-                    const tl=tempoLabel(song.tempo),od=calcOverallDiff(song),itunes=resultItunes[song.id];
+                  {visibleSongs.map((song,i)=>{
+                    const tl=tempoLabel(song.tempo),od=calcOverallDiff(song),itunes=resultItunes[songKey(song)];
                     return(
                     <div key={song.id} style={{...S.resultCard,animationDelay:`${i*0.07}s`}} className="vm-result-card">
                       {itunes?.artwork&&<img src={itunes.artwork} alt="" style={S.artworkSmall} className="vm-artwork-small"/>}
@@ -13096,6 +13080,15 @@ function App(){
                   );})}
                 </div>
               )}
+              {/* もっと見るボタン */}
+              {results.length>displayCount&&(
+                <div style={{textAlign:"center",marginTop:16}}>
+                  <button onClick={()=>setDisplayCount(prev=>prev+20)}
+                    style={{background:"rgba(136,96,224,0.2)",border:"1px solid rgba(136,96,224,0.4)",borderRadius:20,color:"#c0a0ff",padding:"12px 32px",fontSize:14,cursor:"pointer",fontWeight:700}}>
+                    もっと見る（残り{results.length-displayCount}曲）
+                  </button>
+                </div>
+              )}
             </>)}
           </div>
         )}
@@ -13105,7 +13098,7 @@ function App(){
             <p style={{color:"#606070",fontSize:13}}>💡 試してみよう</p>
             <div style={S.hintChips}>
               {["ドライフラワー","夜に駆ける","Lemon","Shape of You","糸","うっせぇわ"].map(t=>(
-                <button key={t} style={S.hintChip} className="vm-hint-chip" onClick={()=>{setTitleQuery(t);setArtistQuery("");setTimeout(handleSearch,0);}}>{t}</button>
+                <button key={t} style={S.hintChip} className="vm-hint-chip" onClick={()=>{setTitleQuery(t);setArtistQuery("");const s=songDB.find(x=>x.title===t);if(s)handleSongSelect(s);}}>{t}</button>
               ))}
             </div>
           </div>
@@ -13117,10 +13110,10 @@ function App(){
         <div style={S.modalOverlay} onClick={e=>e.target===e.currentTarget&&setShowAuth(false)}>
           <div style={S.modal} className="vm-modal">
             <div style={S.modalTitle} className="vm-modal-title">
-              {authMode==="login"?"🔑 ログイン":authMode==="signup"?"📝 新規登録":"🔑 パスワードリセット"}
+              {authMode==="login"?"🔑 ログイン":authMode==="signup"?"📝 新規登録":authMode==="update"?"🔑 新しいパスワードを設定":"🔑 パスワードリセット"}
             </div>
             {/* タブ */}
-            <div style={{display:"flex",gap:8,marginBottom:16}}>
+            <div style={{display:authMode==="update"?"none":"flex",gap:8,marginBottom:16}}>
               <button onClick={()=>{setAuthMode("login");setAuthError("");}}
                 style={{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",cursor:"pointer",fontSize:13,background:authMode==="login"?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",color:authMode==="login"?"#d0b0ff":"#9090b0",fontWeight:authMode==="login"?700:400}}>
                 ログイン
@@ -13130,12 +13123,12 @@ function App(){
                 新規登録
               </button>
             </div>
-            <input style={S.modalInput} type="email" placeholder="メールアドレス" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/>
+            {authMode!=="update"&&<input style={S.modalInput} type="email" placeholder="メールアドレス" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/>}
             {authMode!=="reset"&&(
-              <input style={S.modalInput} type="password" placeholder="パスワード（6文字以上）" value={authPassword} onChange={e=>setAuthPassword(e.target.value)}
+              <input style={S.modalInput} type="password" placeholder={authMode==="update"?"新しいパスワード（6文字以上）":"パスワード（6文字以上）"} value={authPassword} onChange={e=>setAuthPassword(e.target.value)}
                 onKeyDown={e=>e.key==="Enter"&&handleAuth()}/>
             )}
-            {authMode==="signup"&&(
+            {(authMode==="signup"||authMode==="update")&&(
               <input style={S.modalInput} type="password" placeholder="パスワード（確認用）" value={authPassword2||""} onChange={e=>setAuthPassword2(e.target.value)}/>
             )}
             {authError&&<p style={{color:"#e06060",fontSize:13,marginBottom:8}}>{authError}</p>}
@@ -13147,7 +13140,7 @@ function App(){
               </p>
             )}
             {/* ソーシャルログイン */}
-            {authMode!=="reset"&&(
+            {authMode!=="reset"&&authMode!=="update"&&(
               <div style={{marginBottom:12}}>
                 <div style={{textAlign:"center",color:"#7070a0",fontSize:12,marginBottom:8}}>または</div>
                 <button onClick={signInWithGoogle}
@@ -13160,7 +13153,7 @@ function App(){
               <button style={{...S.modalBtn,...S.modalBtnSecondary}} onClick={()=>setShowAuth(false)}>キャンセル</button>
               <button style={{...S.modalBtn,...S.modalBtnPrimary,...(authLoading?{opacity:0.6}:{})}}
                 onClick={handleAuth} disabled={authLoading}>
-                {authLoading?"処理中...":(authMode==="login"?"ログイン":authMode==="signup"?"登録する":"リセットメールを送る")}
+                {authLoading?"処理中...":(authMode==="login"?"ログイン":authMode==="signup"?"登録する":authMode==="update"?"変更する":"リセットメールを送る")}
               </button>
             </div>
           </div>

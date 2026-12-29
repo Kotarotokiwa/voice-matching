@@ -1,17 +1,37 @@
 export const maxDuration = 30;
 
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+const SUPABASE_URL = 'https://qnsidtuqmzyxtymjjrjt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rMlfXlLVCwhfEYoPT7aYyg_1u5xuopE';
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
+// ログイン確認と、1日の利用回数チェック（問題があれば断る理由を返す）
+async function checkAccess(req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return [401, 'AI機能を使うにはログインしてください。'];
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/consume_ai_quota`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (r.status === 401 || r.status === 403) return [401, 'ログインの期限が切れました。もう一度ログインしてください。'];
+  if (!r.ok) return [503, '利用回数を確認できませんでした。少し待ってから試してください。'];
+  const result = await r.json();
+  if (result === 'user_limit') return [429, '今日のAI利用回数の上限（20回）に達しました。また明日試してください。'];
+  if (result !== 'ok') return [429, '本日のAI利用が全体の上限に達しました。また明日試してください。'];
+  return null;
+}
+
+export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { artist } = req.body;
-  if (!artist) return res.status(400).json({ error: 'artist is required' });
+  const { artist } = req.body || {};
+  if (typeof artist !== 'string' || !artist.trim() || artist.length > 100) {
+    return res.status(400).json({ error: 'アーティスト名を100文字以内で入力してください。' });
+  }
 
   try {
+    const denied = await checkAccess(req);
+    if (denied) return res.status(denied[0]).json({ error: denied[1] });
+
     // ── Step 1: iTunes APIで実在する曲名を取得 ──────────────
     const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&media=music&entity=song&limit=50&country=jp`;
     const itunesRes = await fetch(itunesUrl);
