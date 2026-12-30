@@ -95,6 +95,7 @@ h1,h2,h3{font-weight:700;line-height:1.35}
  .song:hover,.item:hover{background:#171626}
 }
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+.vf{margin-left:8px;font-size:11px;color:var(--good);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -108,15 +109,17 @@ const INITIAL_SONGS = [
     "artist": "優里",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 70
+      "low": 55,
+      "high": 69
     },
     "leap": 2,
     "highNoteFreq": 2,
     "tempo": 76,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 95
+    "popularity": 95,
+    "verified": true,
+    "falsettoHigh": 72
   },
   {
     "id": 2,
@@ -158,7 +161,7 @@ const INITIAL_SONGS = [
     "artist": "LiSA",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 52,
+      "low": 54,
       "high": 76
     },
     "leap": 4,
@@ -166,7 +169,8 @@ const INITIAL_SONGS = [
     "tempo": 90,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 93
+    "popularity": 93,
+    "verified": true
   },
   {
     "id": 5,
@@ -225,15 +229,17 @@ const INITIAL_SONGS = [
     "artist": "LiSA",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 53,
-      "high": 75
+      "low": 52,
+      "high": 74
     },
     "leap": 4,
     "highNoteFreq": 4,
     "tempo": 152,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 92
+    "popularity": 92,
+    "verified": true,
+    "falsettoHigh": 79
   },
   {
     "id": 9,
@@ -613,15 +619,17 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 69
+      "low": 49,
+      "high": 70
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 88,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 87
+    "popularity": 87,
+    "verified": true,
+    "falsettoHigh": 71
   },
   {
     "id": 32,
@@ -629,15 +637,16 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 54,
+      "high": 66
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 170,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 89
+    "popularity": 89,
+    "verified": true
   },
   {
     "id": 33,
@@ -661,15 +670,16 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 70
+      "low": 49,
+      "high": 66
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 82,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 35,
@@ -1034,15 +1044,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 44,
-      "high": 74
+      "low": 46,
+      "high": 71
     },
     "leap": 5,
     "highNoteFreq": 4,
     "tempo": 96,
     "rhythmType": "complex",
     "rhythmDiff": 5,
-    "popularity": 90
+    "popularity": 90,
+    "verified": true,
+    "falsettoHigh": 78
   },
   {
     "id": 57,
@@ -1050,15 +1062,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 45,
-      "high": 73
+      "low": 59,
+      "high": 67
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 88,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 79
   },
   {
     "id": 58,
@@ -1066,15 +1080,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 45,
-      "high": 73
+      "low": 54,
+      "high": 70
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 116,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 74
   },
   {
     "id": 59,
@@ -1082,15 +1098,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 44,
-      "high": 72
+      "low": 55,
+      "high": 69
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 104,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 77
   },
   {
     "id": 60,
@@ -1098,15 +1116,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 45,
-      "high": 72
+      "low": 49,
+      "high": 70
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 120,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 71
   },
   {
     "id": 61,
@@ -1114,15 +1134,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 44,
-      "high": 73
+      "low": 48,
+      "high": 71
     },
     "leap": 4,
     "highNoteFreq": 4,
     "tempo": 108,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 74
   },
   {
     "id": 62,
@@ -1453,15 +1475,16 @@ const INITIAL_SONGS = [
     "artist": "LiSA",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 53,
-      "high": 75
+      "low": 57,
+      "high": 74
     },
     "leap": 4,
     "highNoteFreq": 4,
     "tempo": 144,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 83,
@@ -1565,15 +1588,17 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 51,
-      "high": 73
+      "low": 52,
+      "high": 66
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 144,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 50
+    "popularity": 50,
+    "verified": true,
+    "falsettoHigh": 69
   },
   {
     "id": 90,
@@ -2114,15 +2139,17 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 50,
+      "high": 71
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 110,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 84
+    "popularity": 84,
+    "verified": true,
+    "falsettoHigh": 74
   },
   {
     "id": 124,
@@ -2130,15 +2157,17 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 50,
+      "high": 64
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 104,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 83
+    "popularity": 83,
+    "verified": true,
+    "falsettoHigh": 67
   },
   {
     "id": 125,
@@ -2146,15 +2175,17 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 47,
+      "high": 68
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 112,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 68
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 71
   },
   {
     "id": 126,
@@ -2162,15 +2193,17 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "アニソン",
     "vocalRange": {
-      "low": 51,
-      "high": 73
+      "low": 59,
+      "high": 69
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 130,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 68
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 71
   },
   {
     "id": 127,
@@ -4798,15 +4831,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 45,
-      "high": 72
+      "low": 48,
+      "high": 71
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 94,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 72
   },
   {
     "id": 322,
@@ -4979,15 +5014,16 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 71
+      "low": 45,
+      "high": 67
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 104,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 335,
@@ -5011,15 +5047,16 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 71
+      "low": 51,
+      "high": 70
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 96,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 337,
@@ -5027,15 +5064,17 @@ const INITIAL_SONGS = [
     "artist": "RADWIMPS",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 70
+      "low": 53,
+      "high": 67
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 88,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 74
   },
   {
     "id": 338,
@@ -5303,15 +5342,16 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 47,
+      "high": 71
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 108,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 68
+    "popularity": 68,
+    "verified": true
   },
   {
     "id": 358,
@@ -5319,15 +5359,17 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 53,
+      "high": 69
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 112,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 68
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 73
   },
   {
     "id": 360,
@@ -5335,15 +5377,16 @@ const INITIAL_SONGS = [
     "artist": "Vaundy",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 71
+      "low": 52,
+      "high": 66
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 90,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 68
+    "popularity": 68,
+    "verified": true
   },
   {
     "id": 361,
@@ -6458,15 +6501,17 @@ const INITIAL_SONGS = [
     "artist": "優里",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 50,
+      "high": 70
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 108,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 50
+    "popularity": 50,
+    "verified": true,
+    "falsettoHigh": 72
   },
   {
     "id": 446,
@@ -6474,15 +6519,17 @@ const INITIAL_SONGS = [
     "artist": "優里",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 48,
+      "high": 69
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 96,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 50
+    "popularity": 50,
+    "verified": true,
+    "falsettoHigh": 72
   },
   {
     "id": 447,
@@ -8130,15 +8177,17 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 49,
+      "high": 71
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 136,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 82
+    "popularity": 82,
+    "verified": true,
+    "falsettoHigh": 73
   },
   {
     "id": 558,
@@ -8146,7 +8195,7 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
+      "low": 47,
       "high": 71
     },
     "leap": 3,
@@ -8154,7 +8203,8 @@ const INITIAL_SONGS = [
     "tempo": 92,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 76
+    "popularity": 76,
+    "verified": true
   },
   {
     "id": 559,
@@ -8178,15 +8228,16 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 48,
+      "high": 70
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 132,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 84
+    "popularity": 84,
+    "verified": true
   },
   {
     "id": 561,
@@ -8194,15 +8245,17 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 50,
-      "high": 71
+      "low": 52,
+      "high": 68
     },
     "leap": 3,
     "highNoteFreq": 2,
     "tempo": 90,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 77
   },
   {
     "id": 562,
@@ -8210,15 +8263,16 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 47,
+      "high": 73
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 140,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 563,
@@ -8226,15 +8280,16 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 48,
+      "high": 71
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 112,
     "rhythmType": "straight",
     "rhythmDiff": 2,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true
   },
   {
     "id": 564,
@@ -8258,15 +8313,16 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 44,
+      "high": 69
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 120,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 82
+    "popularity": 82,
+    "verified": true
   },
   {
     "id": 566,
@@ -8274,15 +8330,17 @@ const INITIAL_SONGS = [
     "artist": "Mr.Children",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 51,
-      "high": 72
+      "low": 45,
+      "high": 69
     },
     "leap": 3,
     "highNoteFreq": 3,
     "tempo": 144,
     "rhythmType": "offbeat",
     "rhythmDiff": 3,
-    "popularity": 70
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 71
   },
   {
     "id": 567,
@@ -8514,15 +8572,17 @@ const INITIAL_SONGS = [
     "artist": "King Gnu",
     "genre": "J-POP",
     "vocalRange": {
-      "low": 44,
-      "high": 72
+      "low": 51,
+      "high": 71
     },
     "leap": 4,
     "highNoteFreq": 3,
     "tempo": 106,
     "rhythmType": "offbeat",
     "rhythmDiff": 4,
-    "popularity": 72
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 74
   },
   {
     "id": 583,
@@ -12059,6 +12119,868 @@ const INITIAL_SONGS = [
     "popularity": 72,
     "verified": true,
     "falsettoHigh": 76
+  },
+  {
+    "id": 820,
+    "title": "SPECIALZ",
+    "artist": "King Gnu",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 117,
+    "rhythmType": "straight",
+    "rhythmDiff": 4,
+    "popularity": 86,
+    "verified": true
+  },
+  {
+    "id": 821,
+    "title": "TWILIGHT!!!",
+    "artist": "King Gnu",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 48,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 76,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 822,
+    "title": "SO BAD",
+    "artist": "King Gnu",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 44,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 4,
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 70
+  },
+  {
+    "id": 823,
+    "title": "It's a small world",
+    "artist": "King Gnu",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 44,
+      "high": 66
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 110,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 824,
+    "title": "Vinyl",
+    "artist": "King Gnu",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 71
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 4,
+    "popularity": 72,
+    "verified": true
+  },
+  {
+    "id": 825,
+    "title": "ベテルギウス",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 72
+    },
+    "leap": 3,
+    "highNoteFreq": 4,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 90,
+    "verified": true,
+    "falsettoHigh": 74
+  },
+  {
+    "id": 826,
+    "title": "カーテンコール",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true
+  },
+  {
+    "id": 827,
+    "title": "メリーゴーランド",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 46,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 76,
+    "verified": true,
+    "falsettoHigh": 72
+  },
+  {
+    "id": 828,
+    "title": "ピーターパン",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 829,
+    "title": "シャッター",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 48,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 80,
+    "verified": true
+  },
+  {
+    "id": 830,
+    "title": "かくれんぼ",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 66
+    },
+    "leap": 2,
+    "highNoteFreq": 2,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 80,
+    "verified": true
+  },
+  {
+    "id": 831,
+    "title": "世界が終わりました",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 45,
+      "high": 67
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 84,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 70
+  },
+  {
+    "id": 832,
+    "title": "恋人じゃなくなった日",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 51,
+      "high": 68
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 74,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 833,
+    "title": "クリスマスイブ",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 46,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 72,
+    "verified": true
+  },
+  {
+    "id": 834,
+    "title": "ミザリー",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 46,
+      "high": 72
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 66,
+    "verified": true
+  },
+  {
+    "id": 835,
+    "title": "ガリレオは恋をする",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 72
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 66,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 836,
+    "title": "アストロノーツ",
+    "artist": "優里",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 66,
+    "verified": true
+  },
+  {
+    "id": 837,
+    "title": "しわあわせ",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 48,
+      "high": 72
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 78,
+    "verified": true,
+    "falsettoHigh": 77
+  },
+  {
+    "id": 838,
+    "title": "風神",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 47,
+      "high": 71
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 100,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 80,
+    "verified": true,
+    "falsettoHigh": 74
+  },
+  {
+    "id": 839,
+    "title": "裸の勇者",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 55,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 80,
+    "verified": true,
+    "falsettoHigh": 72
+  },
+  {
+    "id": 840,
+    "title": "走れSAKAMOTO",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 150,
+    "rhythmType": "straight",
+    "rhythmDiff": 4,
+    "popularity": 74,
+    "verified": true
+  },
+  {
+    "id": 841,
+    "title": "ホムンクルス",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 74,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 842,
+    "title": "タイムパラドックス",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 71
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 110,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true
+  },
+  {
+    "id": 843,
+    "title": "トドメの一撃",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 54,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 116,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 844,
+    "title": "融解sink",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 845,
+    "title": "そんなbitterな話",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 71
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 110,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 76
+  },
+  {
+    "id": 846,
+    "title": "世界の秘密",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 66
+    },
+    "leap": 2,
+    "highNoteFreq": 2,
+    "tempo": 100,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 68,
+    "verified": true
+  },
+  {
+    "id": 847,
+    "title": "花占い",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 53,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 74,
+    "verified": true,
+    "falsettoHigh": 74
+  },
+  {
+    "id": 848,
+    "title": "恋風邪にのせて",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 71
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 96,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true,
+    "falsettoHigh": 73
+  },
+  {
+    "id": 849,
+    "title": "mabataki",
+    "artist": "Vaundy",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 850,
+    "title": "そっけない",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 67
+    },
+    "leap": 2,
+    "highNoteFreq": 2,
+    "tempo": 76,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 78,
+    "verified": true,
+    "falsettoHigh": 70
+  },
+  {
+    "id": 851,
+    "title": "カナタハルカ",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 49,
+      "high": 67
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 84,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 74,
+    "verified": true,
+    "falsettoHigh": 69
+  },
+  {
+    "id": 852,
+    "title": "05410-(ん)",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 55,
+      "high": 68
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 150,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 70,
+    "verified": true
+  },
+  {
+    "id": 853,
+    "title": "トレモロ",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 52,
+      "high": 67
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 72,
+    "verified": true
+  },
+  {
+    "id": 854,
+    "title": "夢灯籠",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 46,
+      "high": 68
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 150,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 72,
+    "verified": true
+  },
+  {
+    "id": 855,
+    "title": "セプテンバーさん",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 45,
+      "high": 67
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 100,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 68,
+    "verified": true,
+    "falsettoHigh": 69
+  },
+  {
+    "id": 856,
+    "title": "賜物",
+    "artist": "RADWIMPS",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 47,
+      "high": 67
+    },
+    "leap": 4,
+    "highNoteFreq": 2,
+    "tempo": 120,
+    "rhythmType": "straight",
+    "rhythmDiff": 4,
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 857,
+    "title": "365日",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 46,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 76,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 82,
+    "verified": true,
+    "falsettoHigh": 72
+  },
+  {
+    "id": 858,
+    "title": "GIFT",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 45,
+      "high": 71
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 92,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 80,
+    "verified": true
+  },
+  {
+    "id": 859,
+    "title": "CROSS ROAD",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 76,
+    "verified": true,
+    "falsettoHigh": 74
+  },
+  {
+    "id": 860,
+    "title": "フェイク",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 53,
+      "high": 71
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 70,
+    "verified": true
+  },
+  {
+    "id": 861,
+    "title": "抱きしめたい",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 72,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 80,
+    "verified": true,
+    "falsettoHigh": 70
+  },
+  {
+    "id": 862,
+    "title": "シーソーゲーム〜勇敢な恋の歌〜",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 47,
+      "high": 71
+    },
+    "leap": 4,
+    "highNoteFreq": 3,
+    "tempo": 175,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 78,
+    "verified": true
+  },
+  {
+    "id": 863,
+    "title": "足音 〜Be Strong",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 70
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 74,
+    "verified": true
+  },
+  {
+    "id": 864,
+    "title": "口笛",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 43,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 76,
+    "verified": true
+  },
+  {
+    "id": 865,
+    "title": "youthful days",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 47,
+      "high": 68
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 130,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 76,
+    "verified": true,
+    "falsettoHigh": 71
+  },
+  {
+    "id": 866,
+    "title": "つよがり",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 48,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 80,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 72,
+    "verified": true,
+    "falsettoHigh": 72
+  },
+  {
+    "id": 867,
+    "title": "everybody goes -秩序のない現代にドロップキック-",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 69
+    },
+    "leap": 3,
+    "highNoteFreq": 3,
+    "tempo": 170,
+    "rhythmType": "straight",
+    "rhythmDiff": 3,
+    "popularity": 68,
+    "verified": true
+  },
+  {
+    "id": 868,
+    "title": "Over",
+    "artist": "Mr.Children",
+    "genre": "J-POP",
+    "vocalRange": {
+      "low": 50,
+      "high": 68
+    },
+    "leap": 3,
+    "highNoteFreq": 2,
+    "tempo": 90,
+    "rhythmType": "straight",
+    "rhythmDiff": 2,
+    "popularity": 70,
+    "verified": true,
+    "falsettoHigh": 70
   }
 ];
 </script>
@@ -12463,7 +13385,8 @@ function judgeSong(song,p,useFalsetto){
   const look=(s,cost)=>{
     const up=Math.max(0,high+s-eh),dn=Math.max(0,p.easyLow-low-s); // 「きつい」範囲に入る半音の数
     const out=Math.max(0,high+s-mh)+Math.max(0,p.maxLow-low-s);    // 出ない音にはみ出す半音の数
-    return{s,up,dn,out,loss:up*5+dn*3+out*12+cost};
+    const fo=song.falsettoHigh&&p.falsettoMaxHigh?Math.max(0,song.falsettoHigh+s-Math.max(p.maxHigh,p.falsettoMaxHigh)):0; // 裏声の高い音がはみ出す半音の数
+    return{s,up,dn,out,fo,loss:up*5+dn*3+out*12+fo*4+cost};
   };
   const here=look(0,0);let best=here;
   for(let k=1;k<=7;k++)for(const s of[-k,k]){const x=look(s,k*2);if(x.loss<best.loss)best=x;}
@@ -12475,8 +13398,8 @@ function judgeSong(song,p,useFalsetto){
     :{fit:Math.max(10,30-best.out*3),kind:"no",text:"✕ 音域が広くて難しい"};
   const fit=Math.max(50,100-best.loss);
   if(hard>4)return{fit,kind:"max",text:`△ ${how||"がんばれば"}届く（${which}がきつめ）`};
-  const tail=hard===0?"":`（${which}が少しきつい）`;
-  if(!best.s)return{fit,kind:"ok",text:hard===0?"◎ 気持ちよく歌える":"○ 歌いやすい"+tail};
+  const tail=best.fo?"（裏声の高い音が届きにくい）":hard===0?"":`（${which}が少しきつい）`;
+  if(!best.s)return{fit,kind:"ok",text:hard===0&&!best.fo?"◎ 気持ちよく歌える":"○ 歌いやすい"+tail};
   return{fit,kind:"key",text:`○ ${how}歌いやすい`+tail};
 }
 
@@ -12493,7 +13416,12 @@ function ohakoSimilarity(song,o){
 }
 const scoreColor=n=>n>=85?"#60d090":n>=70?"#70b8f0":n>=50?"#e8c040":"#e07070";
 // おすすめ度を出す。mode: voice=声域で / ohako=おはこで
+const UNVERIFIED=0.85; // 音域がAIの推定の曲は、照合が終わるまでおすすめ度を控えめにする
 function recommend(song,mode,voice,useFalsetto,ohakoSongs){
+  const r=recommendRaw(song,mode,voice,useFalsetto,ohakoSongs);
+  return song.verified||r.mine?r:{...r,score:Math.round(r.score*UNVERIFIED)};
+}
+function recommendRaw(song,mode,voice,useFalsetto,ohakoSongs){
   const j=voice?judgeSong(song,voice,useFalsetto):null;
   if(mode==="voice"){
     const score=Math.round(0.85*j.fit+0.15*(5-calcOverallDiff(song))*25);
@@ -12504,7 +13432,7 @@ function recommend(song,mode,voice,useFalsetto,ohakoSongs){
   let score=0.75*top+0.25*sum/ohakoSongs.length;
   if(j)score=0.6*score+0.4*j.fit;
   const mine=ohakoSongs.some(o=>songKey(o)===songKey(song));
-  return{score:mine?100:Math.round(score),text:mine?"🎤 あなたのおはこ":`「${best.title}」に近い${j?"　"+j.text:""}`,kind:j?.kind};
+  return{mine,score:mine?100:Math.round(score),text:mine?"🎤 あなたのおはこ":`「${best.title}」に近い${j?"　"+j.text:""}`,kind:j?.kind};
 }
 
 async function loadOhako(){
@@ -13128,7 +14056,7 @@ function App(){
     return(<li className="song" key={k}>
       {Art({song})}
       <button className="info" disabled={song.missing} onClick={()=>go("song",k)}>
-        <b>{song.title}</b><span className="ar">{song.artist}</span>
+        <b>{song.title}</b><span className="ar">{song.artist}{song.verified&&<span className="vf">✓照合済み</span>}</span>
         {x&&<span className="why" style={{color:color(x)}}>{x.text}</span>}
       </button>
       {x&&<span className="pct" style={{color:color(x)}}><small>おすすめ</small>{x.score}%</span>}
@@ -13158,7 +14086,7 @@ function App(){
       {hasMode&&<div className="chips">{["すべて","J-POP","洋楽","アニソン"].map(g=><button key={g} className="chip" aria-pressed={homeGenre===g} onClick={()=>setHomeGenre(g)}>{g}</button>)}</div>}
     </>}
     {(hasMode||(!voice&&!ohakoSongs.length))&&list}
-    {hasMode&&<p className="note" style={{marginTop:14}}>「照合済み」の印がない曲は、音域がAIの推定です。おすすめ度は目安として見てください。</p>}
+    {hasMode&&<p className="note" style={{marginTop:14}}>「✓照合済み」がない曲は音域がAIの推定なので、おすすめ度を控えめにしています。</p>}
   </>;
 
   const search=<>
@@ -13187,7 +14115,7 @@ function App(){
         {x?<><div className="big"><span className="sub">おすすめ度</span><b style={{color:color(x)}}>{x.score}%</b></div><div className="meter"><i style={{width:x.score+"%",background:color(x)}}/></div><p>{x.text}</p></>
           :<><p className="sub">声域を測ると、この曲のおすすめ度とキーが出ます</p><button className="btn main wide" style={{marginTop:10}} onClick={()=>go("test")}>声域を測る</button></>}
         <div className="rng-l"><span>曲の音域（{s.verified?"照合済み":"AIの推定"}）</span><span>{noteName(s.vocalRange.low)} 〜 {noteName(s.vocalRange.high)}</span></div>{bar(s.vocalRange.low,s.vocalRange.high,"var(--main)")}
-        <p className="note">{s.verified?<>{s.falsettoHigh?`地声の範囲です。裏声は ${noteName(s.falsettoHigh)} まで出てきます。`:""}2つ以上の音域サイトで同じ値だった曲です（音域データ!@ウィキ、うたキーなど）。</>:"実際の音域とずれていることがあります。"}</p>
+        <p className="note">{s.verified?<>{s.falsettoHigh?`地声の範囲です。裏声は ${noteName(s.falsettoHigh)} まで出てきます。`:""}2つ以上の音域サイトで同じ値だった曲です（音域データ!@ウィキ、うたキーなど）。</>:"実際の音域とずれていることがあるので、おすすめ度を控えめにしています。"}</p>
         {voice&&<><div className="rng-l"><span>あなたの楽な範囲</span><span>{noteName(voice.easyLow)} 〜 {noteName(easyHigh)}</span></div>{bar(voice.easyLow,easyHigh,"var(--good)")}</>}
       </div>
       <div className="card"><dl className="facts"><dt>難しさ</dt><dd>{diffLabel(calcOverallDiff(s))}</dd><dt>テンポ</dt><dd>{s.tempo} BPM（{tempoLabel(s.tempo).label}）</dd><dt>リズム</dt><dd>{RHYTHM_LABEL[s.rhythmType]?.label}・{diffLabel(s.rhythmDiff)}</dd><dt>ジャンル</dt><dd>{s.genre}</dd></dl></div>
