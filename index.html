@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>VoiceMatch</title>
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -10,60 +10,97 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;}
-body{background:#0d0d14;font-family:'Zen Kaku Gothic New',sans-serif;color:#e8e8f0;}
-select option{background:#1a1a2e;color:#e0e0f0;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ── レスポンシブ対応 ── */
-/* スマホ用 */
-@media (max-width: 600px) {
-  .vm-logo { font-size: 28px !important; }
-  .vm-tagline { font-size: 12px !important; }
-  .vm-container { padding: 20px 12px 60px !important; }
-  .vm-search-box { padding: 6px 6px 6px 12px !important; }
-  .vm-search-input { font-size: 14px !important; }
-  .vm-search-btn { padding: 8px 14px !important; font-size: 13px !important; }
-  .vm-base-title { font-size: 18px !important; }
-  .vm-artwork { width: 60px !important; height: 60px !important; }
-  .vm-artwork-small { width: 40px !important; height: 40px !important; }
-  .vm-info-badge { font-size: 11px !important; padding: 3px 8px !important; }
-  .vm-chip { font-size: 12px !important; padding: 7px 12px !important; min-height: 36px; }
-  .vm-result-card { padding: 12px !important; gap: 8px !important; flex-wrap: wrap; }
-  .vm-result-main { min-width: 0; width: 100%; }
-  .vm-mini-bar-wrap { width: 100% !important; min-width: unset !important; }
-  .vm-result-rank { min-width: 24px !important; font-size: 16px !important; }
-  .vm-range-info { display: none !important; }
-  .vm-select-row { flex-wrap: wrap; gap: 6px; }
-  .vm-select-label { font-size: 12px !important; }
-  .vm-sel { font-size: 12px !important; width: 100%; }
-  .vm-filter-row { gap: 6px !important; }
-  .vm-add-btn { font-size: 12px !important; padding: 7px 12px !important; }
-  .vm-modal { padding: 20px 16px !important; }
-  .vm-modal-title { font-size: 16px !important; }
-  .vm-hint-chip { font-size: 12px !important; padding: 7px 12px !important; }
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f0e18;--card:#1a1928;--card2:#242338;--line:#34324d;--text:#eeedf7;--sub:#aeacc6;--main:#a98bff;--main-d:#6d4fd6;--good:#62d493;--key:#76bdf5;--warn:#ecc64c;--bad:#f08080}
+html{background:var(--bg);color-scheme:dark}
+body{background:var(--bg);font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif;color:var(--text);line-height:1.6;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+h1,h2,h3{font-weight:700;line-height:1.35}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+.boot{padding:40vh 0 0;text-align:center;color:var(--sub)}
+.bar{position:sticky;top:0;z-index:20;background:rgba(15,14,24,.96);border-bottom:1px solid var(--line)}
+.bar-in{max-width:720px;margin:0 auto;height:54px;padding:0 8px;display:flex;align-items:center;gap:4px}
+.back{min-width:44px;height:44px;padding:0 12px 0 6px;display:flex;align-items:center;gap:2px;color:var(--main);font-weight:700;border-radius:10px;white-space:nowrap}
+.bar h1{font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .brand{font-family:'DM Serif Display',serif;font-size:23px;font-weight:400;padding-left:8px;color:var(--text)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#161524;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center}
+.tab{flex:1;max-width:180px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--sub)}
+.tab svg{width:24px;height:24px}
+.tab[aria-current]{color:var(--main);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.sec{font-size:17px;margin:26px 0 4px}
+.sub{color:var(--sub);font-size:14px}
+.note{color:var(--sub);font-size:13px;margin-top:4px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;font-weight:700;background:var(--card2);border:1px solid var(--line)}
+.btn.main{background:var(--main-d);border-color:var(--main-d);color:#fff}
+.btn.on{background:#3a2f68;border-color:var(--main);color:#e5dbff}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px;margin-top:14px}.row>.btn{flex:1}
+.link{color:var(--main);min-height:44px;padding:8px 4px;text-decoration:underline;font-size:14px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;min-height:44px;border-radius:9px;color:var(--sub);font-weight:700;font-size:15px}
+.seg [aria-pressed=true]{background:#3a2f68;color:#eee6ff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:40px;padding:6px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--sub)}
+.chip[aria-pressed=true],.chip.on{background:#3a2f68;border-color:var(--main);color:#eee6ff}
+.choice{display:flex;width:100%;text-align:left;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;margin-top:12px}
+.choice i{font-style:normal;font-size:30px;line-height:1}
+.choice b{display:block;font-size:17px}
+.choice span{color:var(--sub);font-size:14px}
+.choice em{margin-left:auto;color:var(--main);font-style:normal;font-size:22px}
+.list{list-style:none;margin-top:10px}
+.song{display:flex;align-items:center;gap:12px;border-bottom:1px solid #26253a;padding:8px 0}
+.art{position:relative;flex:0 0 56px;width:56px;height:56px;border-radius:10px;overflow:hidden;background:var(--card2);display:grid;place-items:center;color:var(--sub);font-size:20px}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art .pl{position:relative;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center}
+.art .pl svg{width:14px;height:14px}
+.info{flex:1;min-width:0;text-align:left;padding:6px 0}
+.info b,.info .ar{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info b{font-size:16px}
+.info .ar{color:var(--sub);font-size:13px}
+.info .why{display:block;font-size:13px;line-height:1.45;margin-top:2px}
+.pct{flex:0 0 auto;text-align:center;font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.pct small{display:block;font-size:10px;font-weight:400;color:var(--sub);margin-bottom:2px}
+.star{flex:0 0 44px;height:44px;display:grid;place-items:center;color:#77759a}
+.star.on{color:#ffd35c}.star svg{width:24px;height:24px}
+.hero{display:flex;gap:16px;align-items:center;margin-top:16px}
+.hero .art{flex-basis:104px;width:104px;height:104px;border-radius:14px;font-size:34px}
+.hero .art .pl{width:44px;height:44px}.hero .art .pl svg{width:20px;height:20px}
+.hero h2{font-size:22px;overflow-wrap:anywhere}
+.big{display:flex;align-items:baseline;gap:10px}.big b{font-size:34px;line-height:1.1}
+.meter{height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin:8px 0}.meter i{display:block;height:100%}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px}.facts dt{color:var(--sub)}
+.rng{position:relative;height:10px;border-radius:5px;background:var(--card2);margin-top:6px}.rng i{position:absolute;top:0;bottom:0;border-radius:5px}
+.rng-l{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:12px}
+.field{width:100%;min-height:50px;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+.field::placeholder{color:#8b89a6}
+.find{position:relative}.find .field{padding-left:44px;padding-right:48px}
+.find>svg{position:absolute;left:14px;top:24px;width:21px;height:21px;color:var(--sub)}
+.find button{position:absolute;right:3px;top:13px;width:44px;height:44px;color:var(--sub);font-size:18px}
+.item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:52px;padding:10px 4px;border-bottom:1px solid #26253a}
+.item span{color:var(--sub);font-size:13px;white-space:nowrap}
+.filters label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;margin-top:10px}
+.sel{min-height:44px;font-size:16px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;max-width:60%}
+.tools{display:flex;gap:8px;margin-top:10px}.tools .sel{flex:1;max-width:none;min-width:0}
+.err{color:var(--bad);font-size:14px;margin-top:10px}.ok{color:var(--good);font-size:14px;margin-top:10px}
+.empty{text-align:center;color:var(--sub);padding:36px 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;background:#f1eefc;color:#1a1928;font-weight:700;font-size:14px;padding:10px 18px;border-radius:12px;max-width:90vw}
+@media(min-width:800px){
+ .tabs{position:static;border-top:0;border-bottom:1px solid var(--line)}
+ .tab{flex-direction:row;height:52px;gap:8px;font-size:15px;max-width:170px}
+ .wrap{padding-bottom:60px}.toast{bottom:28px}
+ .song:hover,.item:hover{background:#171626}
 }
-
-/* タブレット用 */
-@media (min-width: 601px) and (max-width: 900px) {
-  .vm-container { padding: 28px 20px 60px !important; }
-  .vm-chip { font-size: 13px !important; padding: 7px 14px !important; }
-}
-
-/* タッチデバイス用: タップしやすくする */
-@media (hover: none) {
-  .vm-chip, .vm-search-btn, .vm-add-btn, .vm-hint-chip, .vm-preview-btn {
-    min-height: 40px;
-  }
-}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
-
-// ── 初期曲データベース ──────────────────────────────
+<div id="root"><p class="boot">読み込み中…</p></div>
+<script>
+// ── 初期曲データベース ──
 const INITIAL_SONGS = [
   {
     "id": 1,
@@ -10706,6 +10743,9 @@ const INITIAL_SONGS = [
     "popularity": 73
   }
 ];
+</script>
+<script type="text/babel">
+
 
 // ── Supabase設定 ──────────────────────────────
 const SUPABASE_URL = "https://qnsidtuqmzyxtymjjrjt.supabase.co";
@@ -11180,7 +11220,9 @@ function localVoice(p){
   return null;
 }
 
-function VoiceTest({S,prev,onDone,onClose}){
+function VoiceTest({prev,onDone,onClose}){
+  const S={modalBtn:{flex:1,minHeight:52,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",fontSize:16,fontWeight:700},modalBtnPrimary:{background:"var(--main-d)",color:"#fff"},modalBtnSecondary:{background:"var(--card2)",color:"var(--text)"},modalBtnRow:{display:"flex",gap:10,marginTop:14}};
+  const undo=React.useRef([]);
   const[step,setStep]=React.useState("intro"); // intro / manual / base / test / result
   const[mode,setMode]=React.useState("chest"); // chest / both
   const[phase,setPhase]=React.useState("up"); // up / down / falsetto
@@ -11218,7 +11260,7 @@ function VoiceTest({S,prev,onDone,onClose}){
       return;
     }
     data.current={up:{},down:{},falsetto:{},start:0,fStart:0,shaky:false,notes:[]};
-    setStep("base");listenBase();
+    undo.current=[];setStep("base");listenBase();
   }
 
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -11280,8 +11322,15 @@ function VoiceTest({S,prev,onDone,onClose}){
     data.current.shaky=!r.missed&&r.sd>0.35;
     setStatus(r.missed?"missed":"held");
   }
+  // 押し間違えた時のために、1つ前の音に戻れるようにする
+  const canUndo=undo.current.length>0;
+  function goBack(){
+    const u=undo.current.pop();if(!u)return;
+    data.current=JSON.parse(u.d);setPhase(u.phase);ask(u.note);
+  }
   function answer(v){
     const d=data.current;
+    undo.current.push({d:JSON.stringify(d),phase,note});
     if(v==="easy"&&d.shaky)v="hard"; // 声がふらついた音は「楽」に入れない
     d[phase][note]=v;d.notes.push({p:phase,n:note,r:v});
     const s=phase==="falsetto"?d.fStart:d.start,dir=phase==="down"?-1:1;
@@ -11309,7 +11358,6 @@ function VoiceTest({S,prev,onDone,onClose}){
     setResult({easyLow:mLow,easyHigh:mHigh,maxLow:mLow-1,maxHigh:mHigh+2,falsettoEasyHigh:null,falsettoMaxHigh:null,method:"manual",notes:[]});setStep("result");
   }
   async function manualTone(m){const a=au.current;if(!a.ctx){const C=window.AudioContext||window.webkitAudioContext;a.ctx=new C();}await a.ctx.resume();playTone(m,1);}
-  const close=()=>{stopAudio();onClose();};
 
   const btn={...S.modalBtn,...S.modalBtnPrimary},sub={...S.modalBtn,...S.modalBtnSecondary};
   const text={color:"#b0b0c8",fontSize:14,lineHeight:1.7,margin:"0 0 14px"};
@@ -11327,9 +11375,7 @@ function VoiceTest({S,prev,onDone,onClose}){
     </div></div>);
 
   return(
-    <div style={S.modalOverlay}>
-      <div style={S.modal} className="vm-modal" role="dialog" aria-label="声域を測る">
-        <div style={S.modalTitle} className="vm-modal-title">🎙️ 声域を測る</div>
+    <div className="vt" style={{maxWidth:480,margin:"14px auto 0"}}>
         {msg&&<p style={{color:"#f09090",fontSize:13,lineHeight:1.6,margin:"0 0 12px"}}>{msg}</p>}
 
         {step==="intro"&&(<>
@@ -11341,7 +11387,7 @@ function VoiceTest({S,prev,onDone,onClose}){
               </button>))}
           </div>
           <p style={{...text,fontSize:12,color:"#9090b0"}}>静かな場所がおすすめです。のどが痛くなったら、すぐやめてください。声は録音も送信もしません。</p>
-          <div style={S.modalBtnRow}><button style={sub} onClick={close}>やめる</button><button style={btn} onClick={start}>測定を始める</button></div>
+          <div style={S.modalBtnRow}><button style={btn} onClick={start}>測定を始める</button></div>
           <button onClick={()=>{setMsg("");setStep("manual");}} style={{display:"block",margin:"14px auto 0",padding:8,background:"none",border:"none",color:"#a0a0c8",fontSize:13,textDecoration:"underline",cursor:"pointer"}}>マイクなしで選ぶ</button>
         </>)}
 
@@ -11355,7 +11401,7 @@ function VoiceTest({S,prev,onDone,onClose}){
           <p style={text}>まず、<b style={{color:"#e0e0f0"}}>普段しゃべるくらいの高さ</b>で「あー」と伸ばしてください。</p>
           <div style={{textAlign:"center",fontSize:22,fontWeight:700,color:"#e0e0f0",minHeight:32}}>{status==="missed"?"声が聞こえませんでした":heard!==null?"聞こえています":"聞いています…"}</div>
           {bar}
-          <div style={S.modalBtnRow}><button style={sub} onClick={close}>やめる</button>{status==="missed"&&<button style={btn} onClick={listenBase}>もう一回</button>}</div>
+          {status==="missed"&&<div style={S.modalBtnRow}><button style={btn} onClick={listenBase}>もう一回</button></div>}
         </>)}
 
         {step==="test"&&(<>
@@ -11370,7 +11416,7 @@ function VoiceTest({S,prev,onDone,onClose}){
             <button style={sub} onClick={()=>ask(note)}>もう一回</button>
             <button style={sub} onClick={()=>answer("no")}>出ない</button>
           </div>
-          <button onClick={close} style={{display:"block",margin:"12px auto 0",padding:8,background:"none",border:"none",color:"#9090b0",fontSize:13,cursor:"pointer"}}>測定をやめる</button>
+          <button className="link" style={{display:"block",margin:"10px auto 0"}} disabled={!canUndo} onClick={goBack}>{canUndo?"← 1つ前の音に戻る":""}</button>
         </>)}
 
         {step==="result"&&result&&(<>
@@ -11383,59 +11429,98 @@ function VoiceTest({S,prev,onDone,onClose}){
           </div>
           <div style={S.modalBtnRow}><button style={sub} onClick={()=>{setResult(null);setStep("intro");}}>測り直す</button><button style={btn} onClick={()=>onDone(result)}>合う曲を見る</button></div>
         </>)}
-      </div>
     </div>);
 }
 
+// ── 画面の切り替え（ブラウザやスマホの「戻る」でも戻れる） ──────────────
+const PAGES={home:"おすすめ",search:"さがす",favs:"お気に入り",me:"マイページ",song:"曲の詳細",artist:"歌手",test:"声域を測る",login:"ログイン",add:"AIで曲を追加"};
+const TABS=["home","search","favs","me"];
+function readRoute(){const q=new URLSearchParams(location.search),p=q.get("p");return PAGES[p]?{p,k:q.get("k")||""}:{p:"home",k:""};}
+const routeUrl=r=>r.p==="home"?"/":`/?p=${r.p}`+(r.k?`&k=${encodeURIComponent(r.k)}`:"");
+
+const Icon=({n,fill})=><svg viewBox="0 0 24 24" fill={fill?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{{
+  home:<><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></>,
+  search:<><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></>,
+  favs:<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.300l-5.500 2.900 1-6.200L3 9.600l6.200-.9z"/>,
+  me:<><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></>,
+  back:<path d="M15 5l-7 7 7 7"/>,
+  play:<path d="M7 4l13 8-13 8z" fill="currentColor"/>,
+  stop:<path d="M6 6h12v12H6z" fill="currentColor"/>,
+}[n]}</svg>;
+
+const NO_FILTER={genre:"すべて",tempo:"すべて",rhythm:"すべて",high:false,diff:"0"};
+function passFilter(s,f){
+  return(f.genre==="すべて"||s.genre===f.genre)&&(f.tempo==="すべて"||tempoLabel(s.tempo).label===f.tempo)
+    &&(f.rhythm==="すべて"||s.rhythmType===f.rhythm)&&(!f.high||s.highNoteFreq<=2)&&(f.diff==="0"||calcOverallDiff(s)<=Number(f.diff));
+}
+
 function App(){
+  const[route,setRoute]=React.useState(()=>OPENED_FROM_RESET||RESET_LINK_EXPIRED?{p:"login",k:""}:readRoute());
+  const pos=React.useRef({i:0,scroll:{}});
+  const[counts,setCounts]=React.useState({}); // 画面ごとの「もっと見る」の件数
+  const[toast,setToast]=React.useState("");
   const [songDB, setSongDB] = React.useState(()=>loadSongDB());
   const [dbLoading, setDbLoading] = React.useState(true);
-  const [extraCount, setExtraCount] = React.useState(0);
   const [currentUser, setCurrentUser] = React.useState(null);
+  const [authReady, setAuthReady] = React.useState(false);
   const [favorites, setFavorites] = React.useState([]);
-  const [showAuth, setShowAuth] = React.useState(OPENED_FROM_RESET||RESET_LINK_EXPIRED);
-  const [authMode, setAuthMode] = React.useState(OPENED_FROM_RESET?"update":RESET_LINK_EXPIRED?"reset":"login"); // login / signup / reset / update
+  const [authMode, setAuthMode] = React.useState(OPENED_FROM_RESET?"update":RESET_LINK_EXPIRED?"reset":"login");
   const [authEmail, setAuthEmail] = React.useState("");
   const [authPassword, setAuthPassword] = React.useState("");
+  const [authPassword2, setAuthPassword2] = React.useState("");
   const [authLoading, setAuthLoading] = React.useState(false);
   const [authError, setAuthError] = React.useState(RESET_LINK_EXPIRED?"リンクの期限が切れています。もう一度メールを送ってください。":"");
-  const [authPassword2, setAuthPassword2] = React.useState("");
   const [authSuccess, setAuthSuccess] = React.useState("");
-  const [showFavorites, setShowFavorites] = React.useState(false);
-  const [displayCount, setDisplayCount] = React.useState(20);
   const [voice, setVoice] = React.useState(()=>localVoice());
-  const [showVoice, setShowVoice] = React.useState(false);
-  const [showVoiceSongs, setShowVoiceSongs] = React.useState(false);
-  const [useFalsetto, setUseFalsetto] = React.useState(true);
-  const [voiceCount, setVoiceCount] = React.useState(20);
-  const [recMode, setRecMode] = React.useState("voice"); // voice=声域で探す / ohako=おはこで探す
   const [ohako, setOhako] = React.useState(()=>localOhako());
-  const [ohakoQuery, setOhakoQuery] = React.useState("");
-  const [sortMode, setSortMode] = React.useState("popular"); // popular, easy, range, tempo
-  const [artistQuery,setArtistQuery]=React.useState("");
-  const [titleQuery,setTitleQuery]=React.useState("");
-  const [artistCandidates,setArtistCandidates]=React.useState([]);
-  const [titleCandidates,setTitleCandidates]=React.useState([]);
-  const [artistSongs,setArtistSongs]=React.useState([]);
-  const [matched,setMatched]=React.useState(null);
-  const [matchedItunes,setMatchedItunes]=React.useState(null);
-  const [results,setResults]=React.useState([]);
-  const [resultItunes,setResultItunes]=React.useState({});
-  const [filters,setFilters]=React.useState({lowHighNote:false,genre:"すべて",leap:null,rhythmDiffMax:null,tempoBand:"すべて",rhythmType:"すべて"});
-  const [loading,setLoading]=React.useState(false);
-  const [searched,setSearched]=React.useState(false);
-  const [playing,setPlaying]=React.useState(null);
-  // 曲追加モーダル
-  const [showAdd,setShowAdd]=React.useState(false);
+  const [useFalsetto, setUseFalsetto] = React.useState(true);
+  const [recMode, setRecMode] = React.useState(()=>!localVoice()&&localOhako().length?"ohako":"voice");
+  const [homeGenre, setHomeGenre] = React.useState("すべて");
+  const [query, setQuery] = React.useState("");
+  const [sortMode, setSortMode] = React.useState("popular");
+  const [filters, setFilters] = React.useState(NO_FILTER);
+  const [showFilter, setShowFilter] = React.useState(false);
+  const [itunes, setItunes] = React.useState({});
+  const [playing, setPlaying] = React.useState(null);
+  const audio = React.useRef(null);
+
+  // ── 画面移動 ──
+  React.useEffect(()=>{
+    history.scrollRestoration="manual";
+    history.replaceState({i:0},"");
+    const onPop=e=>{
+      pos.current.scroll[pos.current.i]=window.scrollY;
+      if(e.state?.i===undefined)history.replaceState({i:pos.current.i},"");
+      else pos.current.i=e.state.i;
+      stopPreview();setRoute(readRoute());
+    };
+    window.addEventListener("popstate",onPop);
+    return()=>window.removeEventListener("popstate",onPop);
+  },[]);
+  React.useLayoutEffect(()=>{window.scrollTo(0,pos.current.scroll[pos.current.i]||0);document.title=(route.p==="home"?"":titleOf(route)+"｜")+"VoiceMatch";},[route]);
+  function go(p,k="",replace=false){
+    const c=pos.current;stopPreview();
+    if(!replace){c.scroll[c.i]=window.scrollY;c.i++;}
+    c.scroll[c.i]=0;
+    const r={p,k};
+    if(replace)history.replaceState({i:c.i},"",routeUrl(r));else history.pushState({i:c.i},"",routeUrl(r));
+    setRoute(r);
+  }
+  // 前の画面へ。リンクから直接開いた時は、おすすめに戻る
+  function back(){if(pos.current.i>0)history.back();else go("home","",true);}
+  const titleOf=r=>r.p==="song"?r.k.split("___")[0]:r.p==="artist"?r.k:r.p==="login"&&authMode==="signup"?"新規登録":r.p==="login"&&authMode!=="login"?"パスワードの再設定":PAGES[r.p];
+  const say=t=>{setToast(t);};
+  React.useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(""),2600);return()=>clearTimeout(t);},[toast]);
+  function needLogin(message){setAuthMode("login");setAuthError("");setAuthSuccess(message);go("login");}
+
   const [addTitle,setAddTitle]=React.useState("");
   const [addArtist,setAddArtist]=React.useState("");
   const [addLoading,setAddLoading]=React.useState(false);
   const [addResult,setAddResult]=React.useState(null);
   const [addError,setAddError]=React.useState("");
-  const [addMode,setAddMode]=React.useState("single"); // single or bulk
+  const [addMode,setAddMode]=React.useState("single");
   const [bulkArtist,setBulkArtist]=React.useState("");
   const [bulkResults,setBulkResults]=React.useState([]);
-  
   // 起動時にユーザー認証チェック
   React.useEffect(() => {
     (async () => {
@@ -11448,7 +11533,8 @@ function App(){
     })();
     // 認証状態の変化を監視
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") { setAuthMode("update"); setShowAuth(true); }
+      setAuthReady(true);
+      if (event === "PASSWORD_RECOVERY") { setAuthMode("update"); setRoute({p:"login",k:""}); }
       if (session?.user) {
         setCurrentUser(session.user);
         // この中で直接待つとログイン処理が固まることがあるため、少し後に実行する
@@ -11459,7 +11545,8 @@ function App(){
           // ログイン前に測った声域があれば、アカウントに保存する
           const local = localVoice();
           if (local && await saveVoice(local)) localVoice(null);
-          setVoice(await loadVoice() || local);
+          const v = await loadVoice() || local;
+          setVoice(v);
           // ログイン前に選んだおはこも、アカウントに移す
           const mine = localOhako();
           if (mine.length) {
@@ -11467,10 +11554,13 @@ function App(){
             if (!error) localOhako([]);
           }
           const saved = await loadOhako();
-          setOhako(saved.length ? saved : mine);
+          const list = saved.length ? saved : mine;
+          setOhako(list);
+          // おはこだけ登録している人には、最初からおはこのおすすめを出す
+          if (!pos.current.loaded) { pos.current.loaded = true; if (!v && list.length) setRecMode("ohako"); }
         }, 0);
       } else {
-        if (event === "SIGNED_OUT") { setVoice(null); setOhako([]); setShowVoiceSongs(false); }
+        if (event === "SIGNED_OUT") { setVoice(null); setOhako([]); }
         setCurrentUser(null);
         setFavorites([]);
       }
@@ -11492,156 +11582,97 @@ function App(){
           merged.push(s);
         }
         setSongDB(merged);
-        setExtraCount(extraSongs.length);
       }
       setDbLoading(false);
     })();
   }, []);
 
-  function computeResults(base,f,db){
-    const d=db||songDB;
-    return d.map(s=>({...s,score:calcSimilarity(base,s,f)})).filter(s=>s.score>0).sort((a,b)=>{const da=calcOverallDiff(a),db=calcOverallDiff(b);if(da!==db)return da-db;return b.score-a.score;});
-  }
 
-  // あいまい検索：アーティスト候補（表記ゆれ対応）
-  function handleArtistSuggest(val){
-    if(!val.trim()){setArtistCandidates([]);return;}
-    const artists=[...new Set(songDB.map(s=>s.artist))];
-    const matched=artists.filter(a=>fuzzyMatch(a,val)).slice(0,6);
-    setArtistCandidates(matched);
-  }
-
-  // あいまい検索：曲名候補（表記ゆれ対応）
-  function handleTitleSuggest(val){
-    if(!val.trim()){setTitleCandidates([]);return;}
-    // 曲名・アーティスト名どちらにもマッチ
-    const matched=songDB.filter(s=>fuzzyMatch(s.title,val)||fuzzyMatch(s.artist,val)).slice(0,8);
-    setTitleCandidates(matched);
-  }
-
-  // アーティスト選択 → そのアーティストの曲一覧表示
-  function handleArtistSelect(artist){
-    const songs=songDB.filter(s=>fuzzyMatch(s.artist,artist));
-    setArtistSongs(songs);
-    setTitleCandidates([]);
-    setMatched(null);
-    setResults([]);
-    setSearched(false);
-  }
-
-  // おすすめ度（声域かおはこ、選んでいる方。まだ登録がなければもう片方を使う）
-  const ohakoSongs=React.useMemo(()=>ohako.map(k=>songDB.find(s=>songKey(s)===k)).filter(Boolean),[ohako,songDB]);
+  // ── おすすめ度 ──
+  const byKey=React.useMemo(()=>new Map(songDB.map(s=>[songKey(s),s])),[songDB]);
+  const ohakoSongs=React.useMemo(()=>ohako.map(k=>byKey.get(k)).filter(Boolean),[ohako,byKey]);
   const recBy=recMode==="voice"?(voice?"voice":ohakoSongs.length?"ohako":null):(ohakoSongs.length?"ohako":voice?"voice":null);
-  const panelReady=recMode==="voice"?!!voice:ohakoSongs.length>0;
   const recs=React.useMemo(()=>{
     const m={};if(recBy)songDB.forEach(s=>{m[songKey(s)]=recommend(s,recBy,voice,useFalsetto,ohakoSongs);});return m;
   },[recBy,voice,useFalsetto,ohakoSongs,songDB]);
-  const byRec=list=>[...list].sort((a,b)=>(recs[songKey(b)]?.score||0)-(recs[songKey(a)]?.score||0)||(b.popularity||0)-(a.popularity||0));
-  const recSongs=React.useMemo(()=>recBy?byRec(songDB.filter(s=>recBy!=="ohako"||!ohako.includes(songKey(s)))):[],[recs]);
-  const countKind=k=>Object.values(recs).filter(x=>x.kind===k).length;
-  const ohakoHits=ohakoQuery.trim()?songDB.filter(s=>!ohako.includes(songKey(s))&&(fuzzyMatch(s.title,ohakoQuery)||fuzzyMatch(s.artist,ohakoQuery))).slice(0,8):[];
+  const byPop=(a,b)=>(b.popularity||0)-(a.popularity||0);
+  const byRec=(a,b)=>(recs[songKey(b)]?.score||0)-(recs[songKey(a)]?.score||0)||byPop(a,b);
 
+  async function handleVoiceDone(p){
+    setVoice(p);setUseFalsetto(true);setRecMode("voice");go("home","",true);
+    if(!currentUser)localVoice(p);
+    else if(!(await saveVoice(p)))say("声域を保存できませんでした");
+  }
   async function toggleOhako(song){
     const k=songKey(song),has=ohako.includes(k);
-    if(!has&&ohako.length>=10){alert("おはこは10曲までです。どれかを外してから追加してください。");return;}
+    if(!has&&ohako.length>=10){say("おはこは10曲までです");return;}
     const list=has?ohako.filter(x=>x!==k):[...ohako,k];
-    setOhako(list);setVoiceCount(20);
+    setOhako(list);say(has?"おはこから外しました":"おはこに追加しました");
     if(!currentUser){localOhako(list);return;}
     const t=supabase.from("ohako");
     const{error}=has?await t.delete().eq("user_id",currentUser.id).eq("song_title",song.title).eq("song_artist",song.artist)
       :await t.insert([{song_title:song.title,song_artist:song.artist}]);
-    if(error){setOhako(ohako);alert("保存できませんでした。もう一度試してください。");}
+    if(error){setOhako(ohako);say("保存できませんでした。もう一度試してください");}
   }
-  const RecBadge=({song,big})=>{
-    const x=recs[songKey(song)];if(!x)return null;const c=scoreColor(x.score);
-    return(<div className="vm-voice-badge" style={{margin:"6px 0"}}>
-      <div style={{display:"flex",alignItems:"center",gap:8}}>
-        <span style={{fontSize:big?14:12,color:"#b0b0c8",whiteSpace:"nowrap"}}>おすすめ度 <b style={{fontSize:big?20:16,color:c}}>{x.score}%</b></span>
-        <div style={{flex:1,maxWidth:140,height:5,borderRadius:3,background:"rgba(255,255,255,0.08)",overflow:"hidden"}}><div style={{height:"100%",width:x.score+"%",background:c}}/></div>
-      </div>
-      <div style={{fontSize:big?13:12,color:"#c0c0d8",marginTop:3}}>{x.text}</div>
-    </div>);
-  };
-  async function handleVoiceDone(p){
-    setVoice(p);setShowVoice(false);setShowVoiceSongs(true);setVoiceCount(20);setUseFalsetto(true);setRecMode("voice");
-    if(!currentUser)localVoice(p);
-    else if(!(await saveVoice(p)))alert("声域を保存できませんでした。この画面を閉じると消えるので、あとでもう一度測ってください。");
+  async function toggleFavorite(song){
+    if(!currentUser){needLogin("お気に入りを使うにはログインしてください。");return;}
+    const k=songKey(song),has=favorites.includes(k);
+    setFavorites(has?favorites.filter(f=>f!==k):[...favorites,k]);say(has?"お気に入りから外しました":"お気に入りに追加しました");
+    const ok=await(has?removeFavorite:addFavorite)(currentUser.id,song.title,song.artist);
+    if(!ok){setFavorites(favorites);say("保存できませんでした。もう一度試してください");}
   }
 
-  // 画面に出す曲（並び替え済み・20曲ずつ）
-  const visibleSongs = React.useMemo(
-    ()=>matched?(sortMode==="voice"&&recBy?byRec(results):sortSongs(results,sortMode,matched)).slice(0,displayCount):[],
-    [results,sortMode,displayCount,matched,recs]);
+  // ── 試聴 ──
+  function stopPreview(){if(audio.current){audio.current.pause();audio.current=null;}setPlaying(null);}
+  function togglePreview(song){
+    const k=songKey(song),url=itunes[k]?.previewUrl,same=playing===k;stopPreview();
+    if(same||!url)return;
+    const a=new Audio(url);audio.current=a;a.onended=()=>{if(audio.current===a)stopPreview();};
+    a.play().catch(()=>{if(audio.current===a){stopPreview();say("試聴を再生できませんでした");}});setPlaying(k);
+  }
+
+  // ── 各画面に出す曲 ──
+  const isSong=route.p==="song";
+  const current=isSong?byKey.get(route.k):null;
+  const pageKey=route.p+"/"+route.k+(route.p==="home"?recMode+homeGenre:route.p==="search"?query:isSong?sortMode+JSON.stringify(filters):"");
+  const shown=counts[pageKey]||20;
+  const pageSongs=React.useMemo(()=>{
+    if(route.p==="home"){
+      const l=songDB.filter(s=>homeGenre==="すべて"||s.genre===homeGenre);
+      if(!recBy)return l.sort(byPop);
+      return l.filter(s=>recBy!=="ohako"||!ohako.includes(songKey(s))).sort(byRec);
+    }
+    if(route.p==="search"&&query.trim()){
+      const q=normalize(query),first=s=>normalize(s.title).startsWith(q)?0:1;
+      return songDB.filter(s=>fuzzyMatch(s.title,query)||fuzzyMatch(s.artist,query)).sort((a,b)=>first(a)-first(b)||byPop(a,b));
+    }
+    if(route.p==="artist")return songDB.filter(s=>s.artist===route.k).sort(byPop);
+    if(route.p==="favs")return favorites.map(k=>byKey.get(k)||{title:k.split("___")[0],artist:k.split("___")[1],missing:true});
+    if(current){
+      const near=songDB.filter(s=>songKey(s)!==songKey(current)&&passFilter(s,filters))
+        .map(s=>({...s,score:calcSimilarity(current,s,{genre:"すべて",leap:null,rhythmDiffMax:null,tempoBand:"すべて",rhythmType:"すべて"})}))
+        .sort((a,b)=>b.score-a.score).slice(0,100); // 似ている上位100曲
+      return sortMode==="voice"&&recBy?near.sort(byRec):sortSongs(near,sortMode==="voice"?"popular":sortMode,current);
+    }
+    return[];
+  },[route,songDB,recs,recBy,ohako,homeGenre,query,favorites,current,filters,sortMode]);
+  const pageList=pageSongs.slice(0,shown);
+  const artists=React.useMemo(()=>{
+    if(route.p!=="search")return[];
+    const m={};songDB.forEach(s=>{m[s.artist]=(m[s.artist]||0)+1;});
+    return Object.entries(m).filter(([a])=>!query.trim()||fuzzyMatch(a,query)).sort((a,b)=>b[1]-a[1]).slice(0,query.trim()?5:12);
+  },[route.p,query,songDB]);
 
   // 画面に出ている曲の分だけ、ジャケットと試聴を取りに行く
   React.useEffect(()=>{
-    let cancelled=false;
-    const queue=visibleSongs.filter(s=>!itunesCache[songKey(s)]);
-    async function worker(){
-      while(!cancelled&&queue.length){
-        const s=queue.shift();
-        const d=await fetchItunesInfo(s.title,s.artist);
-        if(d){itunesCache[songKey(s)]=d;if(!cancelled)setResultItunes({...itunesCache});}
-      }
-    }
-    setResultItunes({...itunesCache});
-    for(let i=0;i<4;i++)worker();
-    return()=>{cancelled=true;};
-  },[visibleSongs]);
-
-  const latestSong=React.useRef(null);
-  // 曲を直接選択
-  async function handleSongSelect(song){
-    latestSong.current=song;setShowVoiceSongs(false);
-    setSearched(true);setArtistSongs([]);
-    setArtistCandidates([]);setTitleCandidates([]);setDisplayCount(20);
-    setMatched(song);setResults(computeResults(song,filters));
-    const key=songKey(song);
-    setMatchedItunes(itunesCache[key]||null);
-    if(!itunesCache[key]){
-      const d=await fetchItunesInfo(song.title,song.artist);
-      if(d){itunesCache[key]=d;if(latestSong.current===song)setMatchedItunes(d);}
-    }
-  }
-
-  async function handleSearch(){
-    const aq=artistQuery.trim();
-    const tq=titleQuery.trim();
-    if(!aq&&!tq)return;
-    setArtistCandidates([]);setTitleCandidates([]);
-
-    // アーティスト名だけ入力された場合 → 曲一覧表示
-    if(aq&&!tq){
-      const songs=songDB.filter(s=>fuzzyMatch(s.artist,aq));
-      if(songs.length>0){setArtistSongs(songs);setMatched(null);setResults([]);setSearched(false);return;}
-    }
-
-    let found=null;
-    if(aq&&tq){
-      // アーティスト+曲名で絞り込み
-      found=songDB.find(s=>fuzzyMatch(s.title,tq)&&fuzzyMatch(s.artist,aq));
-      if(!found) found=songDB.find(s=>fuzzyMatch(s.title,tq));
-    } else if(tq){
-      found=songDB.find(s=>fuzzyMatch(s.title,tq)||fuzzyMatch(s.artist,tq));
-    } else if(aq){
-      found=songDB.find(s=>fuzzyMatch(s.artist,aq));
-    }
-
-    if(found){handleSongSelect(found);return;}
-    latestSong.current=null;
-    setSearched(true);setMatched(null);setResults([]);setArtistSongs([]);
-  }
-
-  function updateFilter(key,val){
-    const nf={...filters,[key]:val};setFilters(nf);setDisplayCount(20);
-    if(matched)setResults(computeResults(matched,nf));
-  }
-
-  function togglePreview(previewUrl,songId){
-    if(playing){playing.pause();setPlaying(null);}
-    if(playing?.songId===songId)return;
-    const audio=new Audio(previewUrl);audio.songId=songId;audio.play();audio.onended=()=>setPlaying(null);setPlaying(audio);
-  }
+    let off=false;
+    const t=setTimeout(()=>{
+      const q=[current,...pageList].filter(s=>s&&!s.missing&&!itunesCache[songKey(s)]);
+      const work=async()=>{while(!off&&q.length){const s=q.shift(),d=await fetchItunesInfo(s.title,s.artist);if(d){itunesCache[songKey(s)]=d;if(!off)setItunes({...itunesCache});}}};
+      for(let i=0;i<4;i++)work();
+    },route.p==="search"?500:50);
+    return()=>{off=true;clearTimeout(t);};
+  },[pageSongs,shown]);
 
   // AI で曲を追加
   async function handleAddSong(){
@@ -11656,27 +11687,9 @@ function App(){
     setAddLoading(false);
   }
 
-  // お気に入りトグル
-  async function toggleFavorite(song) {
-    if (!currentUser) {
-      setShowAuth(true);
-      return;
-    }
-    const key = `${song.title}___${song.artist}`;
-    const isFav = favorites.includes(key);
-    if (isFav) {
-      await removeFavorite(currentUser.id, song.title, song.artist);
-      setFavorites(prev => prev.filter(f => f !== key));
-    } else {
-      await addFavorite(currentUser.id, song.title, song.artist);
-      setFavorites(prev => [...prev, key]);
-    }
-  }
-
   // AI追加はログインした人だけ
-  function openAdd(){
-    if(currentUser){setAddError("");setShowAdd(true);return;}
-    setAuthMode("login");setAuthError("");setAuthSuccess("AIで曲を追加するにはログインが必要です。");setShowAuth(true);
+  function openAdd(title=""){
+    setAddError("");setAddResult(null);setAddMode("single");setAddTitle(title||query.trim());setAddArtist("");go("add");
   }
 
   // 認証処理
@@ -11685,7 +11698,7 @@ function App(){
     if (authMode === "login") {
       const { error } = await signIn(authEmail, authPassword);
       if (error) setAuthError("メールアドレスまたはパスワードが間違っています");
-      else { setShowAuth(false); setAuthEmail(""); setAuthPassword(""); }
+      else { setAuthEmail(""); setAuthPassword(""); setAuthSuccess(""); say("ログインしました"); back(); }
     } else if (authMode === "signup") {
       if (authPassword !== authPassword2) {
         setAuthError("パスワードが一致しません");
@@ -11714,7 +11727,7 @@ function App(){
         const { error } = await supabase.auth.updateUser({ password: authPassword });
         if (error?.code === "same_password") setAuthError("今と同じパスワードは使えません");
         else if (error) setAuthError("変更できませんでした。もう一度リセットメールを送ってください。");
-        else { setAuthPassword(""); setAuthPassword2(""); setAuthMode("login"); setShowAuth(false); alert("パスワードを変更しました！"); }
+        else { setAuthPassword(""); setAuthPassword2(""); setAuthMode("login"); say("パスワードを変更しました"); go("home","",true); }
       }
     }
     setAuthLoading(false);
@@ -11758,11 +11771,10 @@ function App(){
     if(newSongs.length>0){
       const newDB=[...songDB,...newSongs];
       setSongDB(newDB);
-      setExtraCount(prev=>prev+newSongs.length);
     }
-    setShowAdd(false);
-    setBulkArtist("");setBulkResults([]);setAddMode("single");
-    alert(`「${bulkResults[0].artist}」の${successCount}曲を共有DBに追加しました！🎵`);
+    setBulkArtist("");setBulkResults([]);
+    if(successCount){say(`${successCount}曲を追加しました`);go("artist",bulkResults[0].artist,true);}
+    else setAddError("保存できませんでした。もう一度試してください。");
     setAddLoading(false);
   }
 
@@ -11777,577 +11789,189 @@ function App(){
       const newSong = {...addResult, id: newId};
       const newDB = [...songDB, newSong];
       setSongDB(newDB);
-      setExtraCount(prev => prev + 1);
-      setShowAdd(false);setAddTitle("");setAddArtist("");setAddResult(null);
-      alert(`「${newSong.title}」を共有DBに追加しました！みんなが使えるようになります🎵`);
+      setAddTitle("");setAddArtist("");setAddResult(null);
+      say("曲を追加しました");go("song",songKey(newSong),true);
     } else {
       setAddError("DBへの保存に失敗しました。もう一度試してください。");
     }
     setAddLoading(false);
   }
 
-  function rangePercent(midi){return((midi-40)/50)*100;}
-  const genres=["すべて","J-POP","洋楽","アニソン"];
-  const tempoBands=["すべて","スロー","ミドル","アップ","ハイテンポ"];
-  const rhythmTypes=[{key:"すべて",label:"すべて"},{key:"straight",label:"🟦 4つ打ち"},{key:"offbeat",label:"🟨 裏拍あり"},{key:"complex",label:"🟥 複合"}];
-  const leapLabels=[null,1,2,3,4,5];
-  const leapText={null:"指定なし",1:"とてもなだらか",2:"なだらか",3:"ふつう",4:"激しめ",5:"とても激しい"};
-  const rdLabels=[null,1,2,3,4,5];
-  const rdText={null:"指定なし",1:"やさしい以下",2:"初級以下",3:"中級以下",4:"上級以下",5:"すべて"};
 
-  const S={
-    root:{minHeight:"100vh",background:"linear-gradient(135deg,#0d0d14 0%,#111122 50%,#0d0d1a 100%)",position:"relative",overflow:"hidden"},
-    container:{maxWidth:720,margin:"0 auto",padding:"32px 16px 64px",position:"relative",zIndex:1},
-    header:{textAlign:"center",marginBottom:32},
-    logoRow:{display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginBottom:8},
-    logoIcon:{fontSize:32,filter:"drop-shadow(0 0 12px rgba(160,120,255,0.8))"},
-    logo:{fontFamily:"'DM Serif Display',serif",fontSize:40,fontWeight:400,background:"linear-gradient(135deg,#c8a8ff,#80c8ff)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"},
-    tagline:{color:"#8888aa",fontSize:14},
-    searchBox:{display:"flex",alignItems:"center",background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.12)",borderRadius:14,padding:"6px 6px 6px 16px",marginBottom:12,boxShadow:"0 4px 24px rgba(0,0,0,0.3)"},
-    input:{flex:1,background:"transparent",border:"none",outline:"none",color:"#e8e8f0",fontSize:15,fontFamily:"'Zen Kaku Gothic New',sans-serif"},
-    searchBtn:{background:"linear-gradient(135deg,#8860e0,#5090d8)",border:"none",borderRadius:10,color:"#fff",padding:"10px 20px",fontSize:14,fontWeight:700,cursor:"pointer"},
-    addBtn:{display:"flex",alignItems:"center",gap:6,background:"rgba(80,200,120,0.15)",border:"1px solid rgba(80,200,120,0.3)",borderRadius:10,color:"#60d090",padding:"8px 16px",fontSize:13,fontWeight:700,cursor:"pointer",marginBottom:20},
-    dbCount:{fontSize:12,color:"#606070",marginBottom:20,textAlign:"right"},
-    loadingWrap:{textAlign:"center",padding:"48px 0"},
-    spinner:{width:36,height:36,border:"3px solid rgba(255,255,255,0.1)",borderTop:"3px solid #8860e0",borderRadius:"50%",animation:"spin 0.8s linear infinite",margin:"0 auto"},
-    baseCard:{background:"rgba(120,90,200,0.12)",border:"1px solid rgba(160,120,255,0.25)",borderRadius:16,padding:"20px 20px 14px",marginBottom:16},
-    baseCardInner:{display:"flex",gap:14,marginBottom:16},
-    artwork:{width:80,height:80,borderRadius:10,objectFit:"cover",flexShrink:0,boxShadow:"0 4px 16px rgba(0,0,0,0.4)"},
-    artworkSmall:{width:48,height:48,borderRadius:8,objectFit:"cover",flexShrink:0},
-    baseLabel:{fontSize:11,color:"#8888aa",textTransform:"uppercase",letterSpacing:1,marginBottom:4},
-    baseTitle:{fontSize:22,fontWeight:700,color:"#e0d0ff"},
-    baseArtist:{fontSize:13,color:"#9090b0",marginTop:4},
-    infoBadge:{display:"inline-flex",alignItems:"center",fontSize:12,padding:"4px 10px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",background:"rgba(255,255,255,0.05)",marginRight:6,marginBottom:6},
-    previewBtn:{marginTop:10,background:"rgba(136,96,224,0.2)",border:"1px solid rgba(160,120,255,0.4)",borderRadius:8,color:"#c0a0ff",padding:"6px 14px",fontSize:12,cursor:"pointer"},
-    previewBtnActive:{background:"rgba(224,96,96,0.2)",border:"1px solid rgba(255,120,120,0.4)",color:"#ffb0b0"},
-    rangeInfo:{textAlign:"right",flexShrink:0},
-    rangeLabel:{fontSize:11,color:"#8888aa",textTransform:"uppercase",letterSpacing:1,marginBottom:4},
-    rangeValues:{fontSize:16,fontWeight:700,color:"#c0a0ff"},
-    rangeBar:{position:"relative",height:8,background:"rgba(255,255,255,0.07)",borderRadius:4,marginBottom:4},
-    rangeBarFill:{position:"absolute",height:"100%",borderRadius:4,background:"linear-gradient(90deg,#8860e0,#5090d8)"},
-    rangeTicks:{position:"relative",height:16},
-    filterPanel:{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:14,padding:"16px",marginBottom:20},
-    filterTitle:{fontSize:13,color:"#9090b0",marginBottom:12},
-    filterSectionLabel:{fontSize:12,color:"#7070a0",marginBottom:8},
-    filterRow:{display:"flex",flexWrap:"wrap",gap:8,marginBottom:10},
-    chip:{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:"6px 14px",color:"#b0b0c8",fontSize:13,cursor:"pointer"},
-    chipOn:{background:"rgba(136,96,224,0.3)",border:"1px solid rgba(160,120,255,0.5)",color:"#d0b0ff"},
-    chipOnTempo:{background:"rgba(80,160,80,0.25)",border:"1px solid rgba(100,200,100,0.4)",color:"#90e090"},
-    chipOnRhythm:{background:"rgba(200,140,40,0.25)",border:"1px solid rgba(220,170,60,0.4)",color:"#e0c060"},
-    selectRow:{display:"flex",alignItems:"center",gap:10,marginBottom:6},
-    selectLabel:{fontSize:13,color:"#9090b0",whiteSpace:"nowrap"},
-    sel:{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",borderRadius:8,color:"#d0d0e8",padding:"6px 10px",fontSize:13,outline:"none"},
-    resultsHeader:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12},
-    resultsTitle:{fontSize:15,fontWeight:700,color:"#c0c0d8"},
-    resultCount:{background:"rgba(136,96,224,0.2)",border:"1px solid rgba(160,120,255,0.3)",borderRadius:10,padding:"2px 10px",fontSize:12,color:"#b090e0"},
-    resultGrid:{display:"flex",flexDirection:"column",gap:10},
-    resultCard:{display:"flex",alignItems:"center",gap:12,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:14,padding:"14px 16px",animation:"fadeUp 0.4s ease both"},
-    resultRank:{fontSize:18,fontWeight:700,color:"rgba(160,120,255,0.4)",minWidth:28,textAlign:"center"},
-    resultMain:{flex:1,minWidth:0},
-    resultTitle:{fontSize:15,fontWeight:700,color:"#e0e0f0",marginBottom:2},
-    resultArtist:{fontSize:12,color:"#7878a0",marginBottom:6},
-    resultTags:{display:"flex",flexWrap:"wrap",gap:4},
-    tag:{background:"rgba(255,255,255,0.06)",borderRadius:6,padding:"2px 8px",fontSize:11,color:"#8888a8"},
-    miniBarWrap:{minWidth:100,flexShrink:0},
-    miniBar:{position:"relative",height:6,background:"rgba(255,255,255,0.06)",borderRadius:3,marginBottom:4},
-    miniBarBase:{position:"absolute",height:"100%",borderRadius:3,background:"rgba(136,96,224,0.25)"},
-    miniBarFill:{position:"absolute",height:"100%",borderRadius:3,background:"linear-gradient(90deg,#60c0d0,#80c060)",opacity:0.8},
-    miniBarLabel:{fontSize:10,color:"#7070a0",textAlign:"right",marginBottom:4},
-    scoreBar:{height:3,background:"rgba(255,255,255,0.05)",borderRadius:2,overflow:"hidden",marginBottom:2},
-    scoreBarFill:{height:"100%",borderRadius:2,background:"linear-gradient(90deg,#8860e0,#5090d8)",transition:"width 0.6s ease"},
-    scoreLabel:{fontSize:10,color:"#8860e0",textAlign:"right"},
-    notFound:{textAlign:"center",padding:"40px 20px",color:"#a0a0b0"},
-    hint:{textAlign:"center",marginTop:16},
-    hintChips:{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:8,marginTop:10},
-    hintChip:{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:"8px 16px",color:"#a0a0c0",fontSize:13,cursor:"pointer"},
-    clearBtn:{background:"none",border:"none",color:"#8888aa",fontSize:16,cursor:"pointer",padding:"0 4px",lineHeight:1},
-    candidateBox:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:10,overflow:"hidden",marginTop:4},
-    candidateItem:{display:"block",width:"100%",textAlign:"left",background:"none",border:"none",borderBottom:"1px solid rgba(255,255,255,0.05)",color:"#c0c0d8",padding:"10px 14px",fontSize:13,cursor:"pointer"},
-    artistSongBox:{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:14,padding:"16px",marginBottom:16},
-    artistSongTitle:{fontSize:14,fontWeight:700,color:"#c0c0d8",marginBottom:12},
-    artistSongGrid:{display:"flex",flexDirection:"column",gap:6},
-    artistSongItem:{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:10,padding:"10px 14px",textAlign:"left",cursor:"pointer"},
-    // モーダル
-    modalOverlay:{position:"fixed",inset:0,background:"rgba(0,0,0,0.7)",zIndex:100,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"16px 12px",overflowY:"auto"},
-    modal:{background:"#181828",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:24,width:"100%",maxWidth:480,maxHeight:"90vh",overflowY:"auto"},
-    modalTitle:{fontSize:18,fontWeight:700,color:"#e0d0ff",marginBottom:6},
-    modalDesc:{fontSize:13,color:"#8888aa",marginBottom:20},
-    modalInput:{width:"100%",background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",borderRadius:10,color:"#e8e8f0",padding:"10px 14px",fontSize:14,outline:"none",marginBottom:10,fontFamily:"'Zen Kaku Gothic New',sans-serif"},
-    modalBtnRow:{display:"flex",gap:10,marginTop:16},
-    modalBtn:{flex:1,padding:"14px",borderRadius:10,border:"none",fontSize:14,fontWeight:700,cursor:"pointer",minHeight:48},
-    modalBtnPrimary:{background:"linear-gradient(135deg,#8860e0,#5090d8)",color:"#fff"},
-    modalBtnSecondary:{background:"rgba(255,255,255,0.08)",color:"#a0a0c0"},
-    modalBtnConfirm:{background:"linear-gradient(135deg,#40c060,#30a050)",color:"#fff"},
-    previewBox:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:12,padding:14,marginTop:14},
-    previewBoxTitle:{fontSize:13,color:"#9090b0",marginBottom:8},
-    modalTabBtn:{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",background:"rgba(255,255,255,0.05)",color:"#9090b0",fontSize:13,cursor:"pointer"},
-    modalTabBtnActive:{background:"rgba(136,96,224,0.3)",border:"1px solid rgba(160,120,255,0.5)",color:"#d0b0ff",fontWeight:700},
+  // ── 部品 ──
+  const color=x=>scoreColor(x.score);
+  const Art=({song})=>{
+    const k=songKey(song),d=itunes[k],on=playing===k;
+    return d?.previewUrl?<button className="art" aria-label={on?`${song.title}の試聴を止める`:`${song.title}を試聴する`} onClick={()=>togglePreview(song)}>{d.artwork&&<img src={d.artwork} alt=""/>}<span className="pl"><Icon n={on?"stop":"play"}/></span></button>
+      :<span className="art">{d?.artwork?<img src={d.artwork} alt=""/>:"♪"}</span>;
   };
+  const Row=song=>{
+    const k=songKey(song),x=recs[k],fav=favorites.includes(k);
+    return(<li className="song" key={k}>
+      {Art({song})}
+      <button className="info" disabled={song.missing} onClick={()=>go("song",k)}>
+        <b>{song.title}</b><span className="ar">{song.artist}</span>
+        {x&&<span className="why" style={{color:color(x)}}>{x.text}</span>}
+      </button>
+      {x&&<span className="pct" style={{color:color(x)}}><small>おすすめ</small>{x.score}%</span>}
+      <button className={"star"+(fav?" on":"")} aria-pressed={fav} aria-label={`${song.title}をお気に入り${fav?"から外す":"に追加"}`} onClick={()=>toggleFavorite(song)}><Icon n="favs" fill={fav}/></button>
+    </li>);
+  };
+  const list=<><ul className="list">{pageList.map(Row)}</ul>
+    {pageSongs.length>shown&&<button className="btn wide" style={{marginTop:14}} onClick={()=>setCounts({...counts,[pageKey]:shown+20})}>もっと見る（残り{pageSongs.length-shown}曲）</button>}</>;
+  const easyHigh=voice&&(useFalsetto&&voice.falsettoEasyHigh?Math.max(voice.easyHigh,voice.falsettoEasyHigh):voice.easyHigh);
+  const choices=<>
+    <button className="choice" onClick={()=>go("test")}><i>🎙️</i><div><b>声域を測る</b><span>マイクで2〜3分。ちょうどいいキーもわかる</span></div><em>›</em></button>
+    <button className="choice" onClick={()=>go("me","ohako")}><i>🎤</i><div><b>得意な曲（おはこ）を選ぶ</b><span>曲を選ぶだけ。近い曲が見つかる</span></div><em>›</em></button></>;
+  const hasMode=recMode==="voice"?!!voice:ohakoSongs.length>0;
 
-  return (
-    <div style={S.root}>
-      <div style={{position:"fixed",top:"-20%",right:"-10%",width:500,height:500,borderRadius:"50%",background:"radial-gradient(circle,rgba(120,80,220,0.15) 0%,transparent 70%)",pointerEvents:"none"}}/>
-      <div style={{position:"fixed",bottom:"-15%",left:"-10%",width:400,height:400,borderRadius:"50%",background:"radial-gradient(circle,rgba(60,180,220,0.1) 0%,transparent 70%)",pointerEvents:"none"}}/>
-      <div style={S.container} className="vm-container">
-        <header style={S.header}>
-          <div style={S.logoRow}><span style={S.logoIcon}>♪</span><h1 style={S.logo} className="vm-logo">VoiceMatch</h1></div>
-          <p style={S.tagline} className="vm-tagline">あなたの声域・リズム感に合う曲を見つけよう</p>
-          {/* ユーザーメニュー */}
-          <div style={{display:"flex",justifyContent:"center",gap:8,marginTop:12}}>
-            {currentUser ? (<>
-              <button onClick={()=>setShowFavorites(!showFavorites)}
-                style={{background:"rgba(255,180,50,0.15)",border:"1px solid rgba(255,180,50,0.3)",borderRadius:20,color:"#ffd060",padding:"6px 16px",fontSize:13,cursor:"pointer"}}>
-                ⭐ お気に入り ({favorites.length})
-              </button>
-              <button onClick={async()=>{await signOut();}}
-                style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,color:"#9090b0",padding:"6px 16px",fontSize:13,cursor:"pointer"}}>
-                ログアウト
-              </button>
-            </>) : (
-              <button onClick={()=>setShowAuth(true)}
-                style={{background:"linear-gradient(135deg,#8860e0,#5090d8)",border:"none",borderRadius:20,color:"#fff",padding:"6px 20px",fontSize:13,cursor:"pointer",fontWeight:700}}>
-                ログイン / 新規登録
-              </button>
-            )}
-          </div>
-        </header>
+  // ── 画面 ──
+  const home=<>
+    {!voice&&!ohakoSongs.length?<>
+      <h2 style={{fontSize:22,marginTop:14}}>自分に合う曲を見つけよう</h2>
+      <p className="sub">どちらかを登録すると、全曲におすすめ度が出ます</p>{choices}
+      <h2 className="sec">人気の曲</h2>
+    </>:<>
+      <div className="seg">{[["voice","声域から"],["ohako","おはこから"]].map(([k,l])=><button key={k} aria-pressed={recMode===k} onClick={()=>setRecMode(k)}>{l}</button>)}</div>
+      {!hasMode?(recMode==="voice"
+        ?<div className="card"><b>声域がまだ登録されていません</b><p className="sub">測ると、歌いやすい曲とキーがわかります。</p><button className="btn main wide" style={{marginTop:12}} onClick={()=>go("test")}>声域を測る</button></div>
+        :<div className="card"><b>おはこがまだ登録されていません</b><p className="sub">得意な曲を選ぶと、近い曲を探します。</p><button className="btn main wide" style={{marginTop:12}} onClick={()=>go("me","ohako")}>おはこを選ぶ</button></div>)
+      :<p className="note" style={{marginTop:10}}>{recMode==="voice"?<>楽に歌える範囲：{noteName(voice.easyLow)} 〜 {noteName(easyHigh)}</>:<>おはこ：{ohakoSongs.map(s=>s.title).join("、")}</>}　<button className="link" style={{fontSize:13,padding:0,minHeight:0}} onClick={()=>go("me",recMode==="ohako"?"ohako":"")}>変更</button></p>}
+      {hasMode&&<div className="chips">{["すべて","J-POP","洋楽","アニソン"].map(g=><button key={g} className="chip" aria-pressed={homeGenre===g} onClick={()=>setHomeGenre(g)}>{g}</button>)}</div>}
+    </>}
+    {(hasMode||(!voice&&!ohakoSongs.length))&&list}
+    {hasMode&&<p className="note" style={{marginTop:14}}>曲の音域はAIの推定なので、おすすめ度は目安です。</p>}
+  </>;
 
-        {/* お気に入り一覧 */}
-        {showFavorites&&currentUser&&(
-          <div style={{background:"rgba(255,180,50,0.08)",border:"1px solid rgba(255,180,50,0.2)",borderRadius:14,padding:16,marginBottom:16}}>
-            <div style={{fontSize:14,fontWeight:700,color:"#ffd060",marginBottom:12}}>⭐ お気に入り一覧</div>
-            {favorites.length===0?(
-              <p style={{color:"#9090b0",fontSize:13}}>まだお気に入りがありません。曲の☆ボタンで追加できます！</p>
-            ):(
-              <div style={{display:"flex",flexDirection:"column",gap:6}}>
-                {favorites.map(key=>{
-                  const [title,artist]=key.split("___");
-                  const song=songDB.find(s=>s.title===title&&s.artist===artist);
-                  return(
-                    <div key={key} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 12px",background:"rgba(255,255,255,0.04)",borderRadius:8,cursor:"pointer"}}
-                      onClick={()=>{if(song){handleSongSelect(song);setShowFavorites(false);}}}>
-                      <div>
-                        <span style={{fontSize:13,color:"#e0e0f0",fontWeight:600}}>{title}</span>
-                        <span style={{fontSize:11,color:"#7070a0",marginLeft:8}}>{artist}</span>
-                      </div>
-                      <div style={{display:"flex",gap:8,alignItems:"center"}}>
-                        {song&&<span style={{fontSize:11,color:"#8888a8"}}>{song.tempo}BPM</span>}
-                        <button onClick={e=>{e.stopPropagation();toggleFavorite({title,artist});}}
-                          style={{background:"none",border:"none",color:"#ffd060",fontSize:16,cursor:"pointer"}}>⭐</button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+  const search=<>
+    <form className="find" role="search" onSubmit={e=>{e.preventDefault();document.activeElement.blur();}}>
+      <Icon n="search"/><input className="field" type="search" enterKeyHint="search" autoComplete="off" aria-label="曲名か歌手名で検索" placeholder="曲名か歌手名（ひらがなでもOK）" value={query} onChange={e=>setQuery(e.target.value)}/>
+      {query&&<button type="button" aria-label="入力を消す" onClick={()=>setQuery("")}>✕</button>}
+    </form>
+    {artists.length>0&&<><h2 className="sec">歌手</h2>{query.trim()?artists.map(([a,n])=><button className="item" key={a} onClick={()=>go("artist",a)}><b>{a}</b><span>{n}曲 ›</span></button>)
+      :<div className="chips">{artists.map(([a])=><button className="chip" key={a} onClick={()=>go("artist",a)}>{a}</button>)}</div>}</>}
+    {query.trim()&&pageSongs.length>0&&<><h2 className="sec">曲（{pageSongs.length}件）</h2>{list}</>}
+    {query.trim()&&!pageSongs.length&&!artists.length&&<div className="empty">「{query}」は見つかりませんでした</div>}
+    <div className="card" style={{marginTop:24}}><b>探している曲がないとき</b><p className="sub">AIで曲を追加すると、検索やおすすめに出てきます。</p><button className="btn wide" style={{marginTop:12}} onClick={()=>openAdd()}>AIで曲を追加</button></div>
+  </>;
 
-        {/* 自分に合う曲（声域・おはこ） */}
-        <div style={{background:"rgba(136,96,224,0.1)",border:"1px solid rgba(160,120,255,0.25)",borderRadius:14,padding:16,marginBottom:16}}>
-          <div style={{fontSize:15,fontWeight:700,color:"#e0d0ff",marginBottom:10}}>自分に合う曲を探す</div>
-          <div style={{display:"flex",gap:8,marginBottom:14}}>
-            {[["voice","🎙️ 声域で探す"],["ohako","🎤 おはこで探す"]].map(([k,l])=>(
-              <button key={k} aria-pressed={recMode===k} onClick={()=>{setRecMode(k);setVoiceCount(20);}}
-                style={{flex:1,padding:"12px 6px",borderRadius:10,fontSize:14,fontWeight:700,cursor:"pointer",color:recMode===k?"#e0d0ff":"#9090b0",background:recMode===k?"rgba(136,96,224,0.35)":"rgba(255,255,255,0.05)",border:"1px solid "+(recMode===k?"#a080f0":"rgba(255,255,255,0.12)")}}>{l}</button>))}
-          </div>
+  const favs=!currentUser?<div className="empty"><p>ログインすると、お気に入りを保存できます</p><button className="btn main" style={{marginTop:16}} onClick={()=>needLogin("")}>ログイン / 新規登録</button></div>
+    :!favorites.length?<div className="empty"><p>まだお気に入りがありません</p><p className="note">曲の横の☆を押すと、ここに並びます</p><button className="btn main" style={{marginTop:16}} onClick={()=>go("search")}>曲をさがす</button></div>:list;
 
-          {recMode==="voice"&&(!voice?(
-            <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12}}>
-              <div style={{flex:"1 1 200px",fontSize:13,color:"#a0a0c0",lineHeight:1.6}}>声域を測ると、全曲のおすすめ度と、ちょうどいいキーがわかります</div>
-              <button style={{...S.searchBtn,padding:"12px 20px"}} onClick={()=>setShowVoice(true)}>声域を測る</button>
-            </div>
-          ):(<>
-            <div style={{fontSize:12,color:"#a0a0c0"}}>あなたが楽に歌える範囲</div>
-            <div style={{fontSize:16,fontWeight:700,color:"#e0d0ff",margin:"4px 0 12px"}}>{noteName(voice.easyLow)} 〜 {noteName(useFalsetto&&voice.falsettoEasyHigh?Math.max(voice.easyHigh,voice.falsettoEasyHigh):voice.easyHigh)}</div>
-            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-              {voice.falsettoEasyHigh&&<button aria-pressed={useFalsetto} style={{...S.chip,...(useFalsetto?S.chipOn:{})}} onClick={()=>setUseFalsetto(!useFalsetto)}>裏声も使う：{useFalsetto?"オン":"オフ"}</button>}
-              <button style={S.chip} onClick={()=>setShowVoice(true)}>測り直す</button>
-            </div>
-          </>))}
-
-          {recMode==="ohako"&&(<>
-            <div style={{fontSize:13,color:"#a0a0c0",lineHeight:1.6,marginBottom:10}}>いつも気持ちよく歌える得意な曲を登録すると、それに近い曲を探します（10曲まで。3曲以上がおすすめ）</div>
-            {ohako.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:12}}>
-              {ohako.map(k=>{const[title,artist]=k.split("___");return(
-                <button key={k} className="vm-ohako" aria-label={`${title}をおはこから外す`} style={{...S.chip,...S.chipOn,padding:"8px 12px"}} onClick={()=>toggleOhako({title,artist})}>{title}　✕</button>);})}
-            </div>}
-            <input aria-label="おはこを追加" style={{...S.modalInput,fontSize:16,marginBottom:0}} placeholder="曲名か歌手名を入れて追加" value={ohakoQuery} onChange={e=>setOhakoQuery(e.target.value)}/>
-            {ohakoHits.length>0&&<div style={S.candidateBox}>{ohakoHits.map(s=>(
-              <button key={songKey(s)} className="vm-ohako-hit" style={{...S.candidateItem,padding:"12px 14px"}} onClick={()=>{toggleOhako(s);setOhakoQuery("");}}>＋ {s.title} <span style={{color:"#9090b0",fontSize:12}}>/ {s.artist}</span></button>))}</div>}
-            {ohakoQuery.trim()&&ohakoHits.length===0&&<div style={{fontSize:13,color:"#a0a0c0",marginTop:8}}>見つかりませんでした。「AIで曲を追加」から登録できます。</div>}
-          </>)}
-
-          {panelReady&&<button style={{...S.searchBtn,width:"100%",padding:"12px 16px",marginTop:14}} onClick={()=>{setVoiceCount(20);setShowVoiceSongs(!showVoiceSongs);}}>{showVoiceSongs?"おすすめを閉じる":"🎵 おすすめの曲を見る"}</button>}
-          {panelReady&&showVoiceSongs&&(
-            <div style={{marginTop:16}}>
-              {recMode==="voice"&&<div style={{fontSize:14,fontWeight:700,color:"#c0c0d8",lineHeight:1.7}}>そのままのキーで歌いやすい曲：{countKind("ok")}曲<br/><span style={{color:"#70b8f0",fontWeight:400,fontSize:13}}>キーを変えれば歌いやすい曲：{countKind("key")}曲</span></div>}
-              <div style={{fontSize:12,color:"#9090b0",margin:"4px 0 10px"}}>曲の音域はAIの推定なので、おすすめ度は目安です</div>
-              <div style={S.artistSongGrid}>
-                {recSongs.slice(0,voiceCount).map(s=>(
-                  <button key={songKey(s)} style={S.artistSongItem} className="vm-voice-song" onClick={()=>handleSongSelect(s)}>
-                    <div style={{fontWeight:700,fontSize:14,color:"#e0e0f0"}}>{s.title} <span style={{fontWeight:400,fontSize:12,color:"#9090b0"}}>/ {s.artist}</span></div>
-                    {RecBadge({song:s})}
-                  </button>))}
-              </div>
-              {recSongs.length>voiceCount&&<button style={{...S.chip,display:"block",margin:"12px auto 0",padding:"12px 28px"}} onClick={()=>setVoiceCount(voiceCount+20)}>おすすめをさらに見る</button>}
-            </div>
-          )}
-        </div>
-
-        {/* アーティスト名検索 */}
-        <div style={{marginBottom:8,position:"relative"}}>
-          <div style={S.searchBox} className="vm-search-box">
-            <span style={{fontSize:15,marginRight:8,opacity:0.6}}>🎤</span>
-            <input style={S.input} className="vm-search-input"
-              placeholder="アーティスト名（例：back number、YOASOBI）"
-              value={artistQuery}
-              onChange={e=>{setArtistQuery(e.target.value);handleArtistSuggest(e.target.value);}}
-              onKeyDown={e=>e.key==="Enter"&&handleSearch()}/>
-            {artistQuery&&<button style={S.clearBtn} onClick={()=>{setArtistQuery("");setArtistCandidates([]);}}>×</button>}
-          </div>
-          {artistCandidates.length>0&&(
-            <div style={S.candidateBox}>
-              {artistCandidates.map(a=>(
-                <button key={a} style={S.candidateItem}
-                  onClick={()=>{setArtistQuery(a);setArtistCandidates([]);handleArtistSelect(a);}}>
-                  🎤 {a}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 曲名検索 */}
-        <div style={{marginBottom:12,position:"relative"}}>
-          <div style={S.searchBox} className="vm-search-box">
-            <span style={{fontSize:15,marginRight:8,opacity:0.6}}>🎵</span>
-            <input style={S.input} className="vm-search-input"
-              placeholder="曲名（例：夜、ドライフラワー）"
-              value={titleQuery}
-              onChange={e=>{setTitleQuery(e.target.value);handleTitleSuggest(e.target.value);}}
-              onKeyDown={e=>e.key==="Enter"&&handleSearch()}/>
-            {titleQuery&&<button style={S.clearBtn} onClick={()=>{setTitleQuery("");setTitleCandidates([]);}}>×</button>}
-          </div>
-          {titleCandidates.length>0&&(
-            <div style={S.candidateBox}>
-              {titleCandidates.map(s=>(
-                <button key={s.id} style={S.candidateItem}
-                  onClick={()=>{setTitleQuery(s.title);setArtistQuery(s.artist);setTitleCandidates([]);handleSongSelect(s);}}>
-                  🎵 {s.title} <span style={{color:"#7070a0",fontSize:11}}>/ {s.artist}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* アーティストの曲一覧 */}
-        {artistSongs.length>0&&!matched&&(
-          <div style={S.artistSongBox}>
-            <div style={S.artistSongTitle}>🎤 {artistQuery} の曲一覧（{artistSongs.length}曲）</div>
-            <div style={S.artistSongGrid}>
-              {artistSongs.map(s=>(
-                <button key={s.id} style={S.artistSongItem} onClick={()=>handleSongSelect(s)}>
-                  <div style={{fontWeight:700,fontSize:13,color:"#e0e0f0"}}>{s.title}</div>
-                  <div style={{fontSize:11,color:"#7070a0",marginTop:2}}>{diffLabel(calcOverallDiff(s))} · {s.tempo}BPM · {tempoLabel(s.tempo).label}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 検索ボタン＆追加ボタン */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
-          <button style={S.searchBtn} className="vm-search-btn" onClick={handleSearch}>🔍 検索</button>
-          <button style={{...S.addBtn,marginBottom:0}} className="vm-add-btn" onClick={openAdd}>✨ AIで曲を追加</button>
-          <span style={{fontSize:12,color:"#606070"}}>
-            {dbLoading?"読み込み中...":`DB: ${songDB.length}曲`}
-          </span>
-        </div>
-
-        {loading&&<div style={S.loadingWrap}><div style={S.spinner}/><p style={{color:"#9090b0",fontSize:13,marginTop:12}}>曲情報を取得中...</p></div>}
-
-        {!loading&&searched&&(
-          <div>
-            {!matched?(
-              <div style={S.notFound}><span style={{fontSize:32}}>😅</span><p style={{marginTop:8,color:"#a0a0b0"}}>その曲はDBにありません。<br/>「✨ AIで曲を追加」で追加できます！</p></div>
-            ):(<>
-              <div style={S.baseCard}>
-                <div style={S.baseCardInner}>
-                  {matchedItunes?.artwork&&<img src={matchedItunes.artwork} alt="artwork" style={S.artwork} className="vm-artwork"/>}
-                  <div style={{flex:1}}>
-                    <div style={S.baseLabel}>入力した曲</div>
-                    <div style={S.baseTitle} className="vm-base-title">{matched.title}</div>
-                    <div style={S.baseArtist}>{matched.artist} · {matched.genre}</div>
-                    <div style={{display:"flex",flexWrap:"wrap",marginTop:10}}>
-                      <span style={S.infoBadge} className="vm-info-badge">🥁 {matched.tempo} BPM <span style={{color:tempoLabel(matched.tempo).color,fontWeight:700,marginLeft:4}}>{tempoLabel(matched.tempo).label}</span></span>
-                      <span style={S.infoBadge} className="vm-info-badge">{RHYTHM_LABEL[matched.rhythmType].icon} {RHYTHM_LABEL[matched.rhythmType].label}</span>
-                      <span style={{...S.infoBadge,color:diffColor(matched.rhythmDiff)}}>リズム難易度 {diffLabel(matched.rhythmDiff)}</span>
-                      <span style={{...S.infoBadge,color:diffColor(calcOverallDiff(matched)),fontWeight:700}}>総合 {diffLabel(calcOverallDiff(matched))}</span>
-                    </div>
-                    {RecBadge({song:matched,big:true})}
-                    {matchedItunes?.previewUrl&&<button style={{...S.previewBtn,...(playing?.songId==="base"?S.previewBtnActive:{})}} onClick={()=>togglePreview(matchedItunes.previewUrl,"base")}>{playing?.songId==="base"?"⏹ 停止":"▶ 試聴 (30秒)"}</button>}
-                    <button onClick={()=>toggleFavorite(matched)}
-                      style={{marginTop:8,background:favorites.includes(`${matched.title}___${matched.artist}`)?"rgba(255,200,0,0.2)":"rgba(255,255,255,0.06)",border:"1px solid rgba(255,200,0,0.3)",borderRadius:8,fontSize:12,cursor:"pointer",padding:"6px 14px",color:favorites.includes(`${matched.title}___${matched.artist}`)?"#ffd060":"#9090b0"}}>
-                      {favorites.includes(`${matched.title}___${matched.artist}`)?"★ お気に入り済み":"☆ お気に入りに追加"}
-                    </button>
-                    <button aria-pressed={ohako.includes(songKey(matched))} onClick={()=>toggleOhako(matched)}
-                      style={{marginTop:8,marginLeft:8,background:ohako.includes(songKey(matched))?"rgba(136,96,224,0.35)":"rgba(255,255,255,0.06)",border:"1px solid rgba(160,120,255,0.4)",borderRadius:8,fontSize:12,cursor:"pointer",padding:"6px 14px",color:ohako.includes(songKey(matched))?"#e0d0ff":"#9090b0"}}>
-                      {ohako.includes(songKey(matched))?"🎤 おはこに登録済み":"🎤 おはこに追加"}
-                    </button>
-                  </div>
-                  <div style={S.rangeInfo} className="vm-range-info">
-                    <div style={S.rangeLabel}>音域</div>
-                    <div style={S.rangeValues}>{midiToNote(matched.vocalRange.low)}<span style={{color:"#8888aa",margin:"0 4px"}}>〜</span>{midiToNote(matched.vocalRange.high)}</div>
-                  </div>
-                </div>
-                <div style={S.rangeBar}><div style={{...S.rangeBarFill,left:rangePercent(matched.vocalRange.low)+"%",width:(rangePercent(matched.vocalRange.high)-rangePercent(matched.vocalRange.low))+"%"}}/></div>
-                <div style={S.rangeTicks}>{["C2","C3","C4","C5","C6"].map((n,i)=><span key={n} style={{left:(i/4*100)+"%",position:"absolute",fontSize:10,color:"#606070",transform:"translateX(-50%)"}}>{n}</span>)}</div>
-              </div>
-
-              <div style={S.filterPanel}>
-                <div style={S.filterTitle}>🎛️ 絞り込みフィルター</div>
-                <div style={S.filterSectionLabel}>🎵 音域</div>
-                <div style={S.filterRow} className="vm-filter-row">
-                  <button style={{...S.chip,...(filters.lowHighNote?S.chipOn:{})}} onClick={()=>updateFilter("lowHighNote",!filters.lowHighNote)}>高音が少ない</button>
-                  {genres.map(g=><button key={g} style={{...S.chip,...(filters.genre===g?S.chipOn:{})}} onClick={()=>updateFilter("genre",g)}>{g}</button>)}
-                </div>
-                <div style={S.selectRow} className="vm-select-row"><span style={S.selectLabel} className="vm-select-label">跳躍度</span><select style={S.sel} className="vm-sel" value={String(filters.leap)} onChange={e=>updateFilter("leap",e.target.value==="null"?null:Number(e.target.value))}>{leapLabels.map(l=><option key={String(l)} value={String(l)}>{leapText[l]}</option>)}</select></div>
-                <div style={{borderTop:"1px solid rgba(255,255,255,0.07)",paddingTop:14,marginTop:14}}>
-                  <div style={S.filterSectionLabel}>🥁 リズム・テンポ</div>
-                  <div style={{...S.filterRow,marginBottom:8}}>{tempoBands.map(tb=><button key={tb} style={{...S.chip,...(filters.tempoBand===tb?S.chipOnTempo:{})}} onClick={()=>updateFilter("tempoBand",tb)}>{tb}</button>)}</div>
-                  <div style={{...S.filterRow,marginBottom:8}}>{rhythmTypes.map(rt=><button key={rt.key} style={{...S.chip,...(filters.rhythmType===rt.key?S.chipOnRhythm:{})}} onClick={()=>updateFilter("rhythmType",rt.key)}>{rt.label}</button>)}</div>
-                  <div style={S.selectRow} className="vm-select-row"><span style={S.selectLabel} className="vm-select-label">リズム難易度（上限）</span><select style={S.sel} className="vm-sel" value={String(filters.rhythmDiffMax)} onChange={e=>updateFilter("rhythmDiffMax",e.target.value==="null"?null:Number(e.target.value))}>{rdLabels.map(l=><option key={String(l)} value={String(l)}>{rdText[l]}</option>)}</select></div>
-                </div>
-              </div>
-
-              {/* ソートボタン */}
-          {results.length>0&&(
-            <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
-              {[
-                ...(recBy?[{key:"voice",label:"👍 おすすめ順"}]:[]),
-                {key:"popular",label:"🔥 人気順"},
-                {key:"easy",label:"🎵 歌いやすい順"},
-                {key:"range",label:"🎤 音域近い順"},
-                {key:"tempo",label:"⚡ テンポ順"},
-              ].map(s=>(
-                <button key={s.key} onClick={()=>{setSortMode(s.key);setDisplayCount(20);}}
-                  style={{padding:"6px 12px",borderRadius:20,border:"1px solid rgba(255,255,255,0.15)",fontSize:12,cursor:"pointer",
-                    background:sortMode===s.key?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",
-                    color:sortMode===s.key?"#d0b0ff":"#9090b0",fontWeight:sortMode===s.key?700:400}}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <div style={S.resultsHeader}><span style={S.resultsTitle}>{{voice:"👍 おすすめ順",popular:"🔥 人気順",easy:"🎵 歌いやすい順",range:"🎤 音域が近い順",tempo:"⚡ テンポが近い順"}[sortMode]}に表示</span><span style={S.resultCount}>{results.length}件</span></div>
-              {results.length===0?<div style={S.notFound}><p style={{color:"#a0a0b0"}}>条件に合う曲が見つかりませんでした。</p></div>:(
-                <div style={S.resultGrid}>
-                  {visibleSongs.map((song,i)=>{
-                    const tl=tempoLabel(song.tempo),od=calcOverallDiff(song),itunes=resultItunes[songKey(song)];
-                    return(
-                    <div key={song.id} style={{...S.resultCard,animationDelay:`${i*0.07}s`}} className="vm-result-card">
-                      {itunes?.artwork&&<img src={itunes.artwork} alt="" style={S.artworkSmall} className="vm-artwork-small"/>}
-                      <div style={S.resultRank} className="vm-result-rank">#{i+1}</div>
-                      <div style={S.resultMain} className="vm-result-main">
-                        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:4}}>
-                          <div style={S.resultTitle}>{song.title}</div>
-                          <button onClick={e=>{e.stopPropagation();toggleFavorite(song);}}
-                            style={{background:favorites.includes(`${song.title}___${song.artist}`)?"rgba(255,200,0,0.2)":"rgba(255,255,255,0.06)",border:"1px solid rgba(255,200,0,0.3)",borderRadius:6,fontSize:12,cursor:"pointer",padding:"2px 8px",flexShrink:0,color:favorites.includes(`${song.title}___${song.artist}`)?"#ffd060":"#9090b0"}}>
-                            {favorites.includes(`${song.title}___${song.artist}`)?"★お気に入り":"☆"}
-                          </button>
-                        </div>
-                        <div style={S.resultArtist}>{song.artist}</div>
-                        {RecBadge({song})}
-                        <div style={S.resultTags}><span style={S.tag}>{song.genre}</span><span style={S.tag}>跳躍 {"★".repeat(song.leap)}{"☆".repeat(5-song.leap)}</span><span style={S.tag}>高音 {"★".repeat(song.highNoteFreq)}{"☆".repeat(5-song.highNoteFreq)}</span></div>
-                        <div style={{...S.resultTags,marginTop:4}}><span style={{...S.tag,color:tl.color}}>🥁 {song.tempo}BPM · {tl.label}</span><span style={S.tag}>{RHYTHM_LABEL[song.rhythmType].icon} {RHYTHM_LABEL[song.rhythmType].label}</span><span style={{...S.tag,color:diffColor(song.rhythmDiff)}}>リズム {diffLabel(song.rhythmDiff)}</span></div>
-                        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:6}}><span style={{fontSize:10,color:"#707080",whiteSpace:"nowrap"}}>総合難易度</span><div style={{flex:1,height:4,background:"rgba(255,255,255,0.06)",borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",width:(od/5*100)+"%",background:diffColor(od),borderRadius:2}}/></div><span style={{fontSize:10,color:diffColor(od),whiteSpace:"nowrap"}}>{diffLabel(od)}</span></div>
-                        {itunes?.previewUrl&&<button style={{...S.previewBtn,...(playing?.songId===song.id?S.previewBtnActive:{})}} onClick={()=>togglePreview(itunes.previewUrl,song.id)}>{playing?.songId===song.id?"⏹ 停止":"▶ 試聴"}</button>}
-                      </div>
-                      <div style={S.miniBarWrap} className="vm-mini-bar-wrap">
-                        <div style={S.miniBar}><div style={{...S.miniBarBase,left:rangePercent(matched.vocalRange.low)+"%",width:(rangePercent(matched.vocalRange.high)-rangePercent(matched.vocalRange.low))+"%"}}/><div style={{...S.miniBarFill,left:rangePercent(song.vocalRange.low)+"%",width:(rangePercent(song.vocalRange.high)-rangePercent(song.vocalRange.low))+"%"}}/></div>
-                        <div style={S.miniBarLabel}>{midiToNote(song.vocalRange.low)}〜{midiToNote(song.vocalRange.high)}</div>
-                        <div style={S.scoreBar}><div style={{...S.scoreBarFill,width:Math.round(song.score*100)+"%"}}/></div>
-                        <div style={S.scoreLabel}>一致度 {Math.round(song.score*100)}%</div>
-                      </div>
-                    </div>
-                  );})}
-                </div>
-              )}
-              {/* もっと見るボタン */}
-              {results.length>displayCount&&(
-                <div style={{textAlign:"center",marginTop:16}}>
-                  <button onClick={()=>setDisplayCount(prev=>prev+20)}
-                    style={{background:"rgba(136,96,224,0.2)",border:"1px solid rgba(136,96,224,0.4)",borderRadius:20,color:"#c0a0ff",padding:"12px 32px",fontSize:14,cursor:"pointer",fontWeight:700}}>
-                    もっと見る（残り{results.length-displayCount}曲）
-                  </button>
-                </div>
-              )}
-            </>)}
-          </div>
-        )}
-
-        {!searched&&(
-          <div style={S.hint}>
-            <p style={{color:"#606070",fontSize:13}}>💡 試してみよう</p>
-            <div style={S.hintChips}>
-              {["ドライフラワー","夜に駆ける","Lemon","Shape of You","糸","うっせぇわ"].map(t=>(
-                <button key={t} style={S.hintChip} className="vm-hint-chip" onClick={()=>{setTitleQuery(t);setArtistQuery("");const s=songDB.find(x=>x.title===t);if(s)handleSongSelect(s);}}>{t}</button>
-              ))}
-            </div>
-          </div>
-        )}
+  const songPage=!current?<div className="empty">{dbLoading?"読み込み中…":"この曲は見つかりませんでした"}</div>:(()=>{
+    const s=current,k=songKey(s),x=recs[k],fav=favorites.includes(k),mine=ohako.includes(k),bar=(a,b,c)=><div className="rng"><i style={{left:Math.max(0,(a-36)/48*100)+"%",width:(b-a)/48*100+"%",background:c}}/></div>;
+    const on=Object.keys(NO_FILTER).filter(f=>filters[f]!==NO_FILTER[f]).length,set=(f,v)=>setFilters({...filters,[f]:v});
+    const pick=(label,f,opts)=><label>{label}<select className="sel" value={filters[f]} onChange={e=>set(f,e.target.value)}>{opts.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>;
+    return<>
+      <div className="hero">{Art({song:s})}<div style={{minWidth:0}}><h2>{s.title}</h2><button className="link" style={{textAlign:"left"}} onClick={()=>go("artist",s.artist)}>{s.artist}</button></div></div>
+      <div className="row"><button className={"btn"+(fav?" on":"")} aria-pressed={fav} onClick={()=>toggleFavorite(s)}>{fav?"★ お気に入り済み":"☆ お気に入り"}</button><button className={"btn"+(mine?" on":"")} aria-pressed={mine} onClick={()=>toggleOhako(s)}>{mine?"おはこに登録済み":"おはこに追加"}</button></div>
+      <div className="card">
+        {x?<><div className="big"><span className="sub">おすすめ度</span><b style={{color:color(x)}}>{x.score}%</b></div><div className="meter"><i style={{width:x.score+"%",background:color(x)}}/></div><p>{x.text}</p></>
+          :<><p className="sub">声域を測ると、この曲のおすすめ度とキーが出ます</p><button className="btn main wide" style={{marginTop:10}} onClick={()=>go("test")}>声域を測る</button></>}
+        <div className="rng-l"><span>曲の音域（推定）</span><span>{noteName(s.vocalRange.low)} 〜 {noteName(s.vocalRange.high)}</span></div>{bar(s.vocalRange.low,s.vocalRange.high,"var(--main)")}
+        {voice&&<><div className="rng-l"><span>あなたの楽な範囲</span><span>{noteName(voice.easyLow)} 〜 {noteName(easyHigh)}</span></div>{bar(voice.easyLow,easyHigh,"var(--good)")}</>}
       </div>
+      <div className="card"><dl className="facts"><dt>難しさ</dt><dd>{diffLabel(calcOverallDiff(s))}</dd><dt>テンポ</dt><dd>{s.tempo} BPM（{tempoLabel(s.tempo).label}）</dd><dt>リズム</dt><dd>{RHYTHM_LABEL[s.rhythmType]?.label}・{diffLabel(s.rhythmDiff)}</dd><dt>ジャンル</dt><dd>{s.genre}</dd></dl></div>
+      <h2 className="sec">似ている曲</h2>
+      <div className="tools"><select className="sel" aria-label="並び順" value={sortMode} onChange={e=>setSortMode(e.target.value)}><option value="popular">人気順</option>{recBy&&<option value="voice">おすすめ順</option>}<option value="easy">歌いやすい順</option><option value="range">音域が近い順</option><option value="tempo">テンポが近い順</option></select>
+        <button className={"btn"+(on?" on":"")} style={{minHeight:44,padding:"6px 14px"}} aria-expanded={showFilter} onClick={()=>setShowFilter(!showFilter)}>絞り込み{on?`（${on}）`:""}</button></div>
+      {showFilter&&<div className="card filters">
+        {pick("ジャンル","genre",["すべて","J-POP","洋楽","アニソン"].map(v=>[v,v]))}
+        {pick("テンポ","tempo",["すべて","スロー","ミドル","アップ","ハイテンポ"].map(v=>[v,v]))}
+        {pick("リズム","rhythm",[["すべて","すべて"],["straight","4つ打ち"],["offbeat","裏拍あり"],["complex","複合"]])}
+        {pick("難しさ","diff",[["0","すべて"],["1",diffLabel(1)+"だけ"],["2",diffLabel(2)+"まで"],["3",diffLabel(3)+"まで"],["4",diffLabel(4)+"まで"]])}
+        <button className="chip" style={{marginTop:14}} aria-pressed={filters.high} onClick={()=>set("high",!filters.high)}>高い音が少ない曲だけ</button>
+        <div className="row"><button className="btn" onClick={()=>setFilters(NO_FILTER)}>条件を消す</button><button className="btn main" onClick={()=>setShowFilter(false)}>{pageSongs.length}曲を見る</button></div>
+      </div>}
+      {pageSongs.length?list:<div className="empty">条件に合う曲がありません</div>}
+    </>;})();
 
-      {showVoice&&<VoiceTest S={S} prev={voice} onDone={handleVoiceDone} onClose={()=>setShowVoice(false)}/>}
-
-      {/* 認証モーダル */}
-      {showAuth&&(
-        <div style={S.modalOverlay} onClick={e=>e.target===e.currentTarget&&setShowAuth(false)}>
-          <div style={S.modal} className="vm-modal">
-            <div style={S.modalTitle} className="vm-modal-title">
-              {authMode==="login"?"🔑 ログイン":authMode==="signup"?"📝 新規登録":authMode==="update"?"🔑 新しいパスワードを設定":"🔑 パスワードリセット"}
-            </div>
-            {/* タブ */}
-            <div style={{display:authMode==="update"?"none":"flex",gap:8,marginBottom:16}}>
-              <button onClick={()=>{setAuthMode("login");setAuthError("");}}
-                style={{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",cursor:"pointer",fontSize:13,background:authMode==="login"?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",color:authMode==="login"?"#d0b0ff":"#9090b0",fontWeight:authMode==="login"?700:400}}>
-                ログイン
-              </button>
-              <button onClick={()=>{setAuthMode("signup");setAuthError("");}}
-                style={{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",cursor:"pointer",fontSize:13,background:authMode==="signup"?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",color:authMode==="signup"?"#d0b0ff":"#9090b0",fontWeight:authMode==="signup"?700:400}}>
-                新規登録
-              </button>
-            </div>
-            {authMode!=="update"&&<input style={S.modalInput} type="email" placeholder="メールアドレス" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/>}
-            {authMode!=="reset"&&(
-              <input style={S.modalInput} type="password" placeholder={authMode==="update"?"新しいパスワード（6文字以上）":"パスワード（6文字以上）"} value={authPassword} onChange={e=>setAuthPassword(e.target.value)}
-                onKeyDown={e=>e.key==="Enter"&&handleAuth()}/>
-            )}
-            {(authMode==="signup"||authMode==="update")&&(
-              <input style={S.modalInput} type="password" placeholder="パスワード（確認用）" value={authPassword2||""} onChange={e=>setAuthPassword2(e.target.value)}/>
-            )}
-            {authError&&<p style={{color:"#e06060",fontSize:13,marginBottom:8}}>{authError}</p>}
-            {authSuccess&&<p style={{color:"#60d090",fontSize:13,marginBottom:8}}>{authSuccess}</p>}
-            {authMode==="login"&&(
-              <p style={{fontSize:12,color:"#7070a0",marginBottom:8,cursor:"pointer",textDecoration:"underline"}}
-                onClick={()=>{setAuthMode("reset");setAuthError("");setAuthSuccess("");}}>
-                パスワードを忘れた方はこちら
-              </p>
-            )}
-            {/* ソーシャルログイン */}
-            {authMode!=="reset"&&authMode!=="update"&&(
-              <div style={{marginBottom:12}}>
-                <div style={{textAlign:"center",color:"#7070a0",fontSize:12,marginBottom:8}}>または</div>
-                <button onClick={signInWithGoogle}
-                  style={{width:"100%",padding:"10px",borderRadius:10,border:"1px solid rgba(255,255,255,0.15)",background:"rgba(255,255,255,0.08)",color:"#e0e0f0",fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-                  <span style={{fontSize:18}}>G</span> Googleでログイン
-                </button>
-              </div>
-            )}
-            <div style={S.modalBtnRow}>
-              <button style={{...S.modalBtn,...S.modalBtnSecondary}} onClick={()=>setShowAuth(false)}>キャンセル</button>
-              <button style={{...S.modalBtn,...S.modalBtnPrimary,...(authLoading?{opacity:0.6}:{})}}
-                onClick={handleAuth} disabled={authLoading}>
-                {authLoading?"処理中...":(authMode==="login"?"ログイン":authMode==="signup"?"登録する":authMode==="update"?"変更する":"リセットメールを送る")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ✨ AIで曲を追加モーダル */}
-      {showAdd&&(
-        <div style={S.modalOverlay} onClick={e=>e.target===e.currentTarget&&setShowAdd(false)}>
-          <div style={S.modal} className="vm-modal">
-            <div style={S.modalTitle} className="vm-modal-title">✨ AIで曲を追加</div>
-
-            {/* タブ */}
-            <div style={{display:"flex",gap:8,marginBottom:16}}>
-              <button onClick={()=>{setAddMode("single");setAddResult(null);setBulkResults([]);setAddError("");}}
-                style={{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",cursor:"pointer",fontSize:13,background:addMode==="single"?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",color:addMode==="single"?"#d0b0ff":"#9090b0",fontWeight:addMode==="single"?700:400}}>
-                1曲ずつ追加
-              </button>
-              <button onClick={()=>{setAddMode("bulk");setAddResult(null);setBulkResults([]);setAddError("");}}
-                style={{flex:1,padding:"8px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",cursor:"pointer",fontSize:13,background:addMode==="bulk"?"rgba(136,96,224,0.3)":"rgba(255,255,255,0.05)",color:addMode==="bulk"?"#d0b0ff":"#9090b0",fontWeight:addMode==="bulk"?700:400}}>
-                🎤 アーティスト一括追加
-              </button>
-            </div>
-
-            {/* 1曲ずつ */}
-            {addMode==="single"&&(<>
-              <div style={S.modalDesc}>曲名を入力するとAIが自動で音域・リズム・難易度を分析します！</div>
-              <input style={S.modalInput} placeholder="曲名（例：夜明け前）" value={addTitle} onChange={e=>setAddTitle(e.target.value)}/>
-              <input style={S.modalInput} placeholder="アーティスト名（任意）" value={addArtist} onChange={e=>setAddArtist(e.target.value)}/>
-              {addError&&<p style={{color:"#e06060",fontSize:13,marginBottom:8}}>{addError}</p>}
-              {addResult&&(
-                <div style={S.previewBox}>
-                  <div style={S.previewBoxTitle}>AIの分析結果 — 確認してください</div>
-                  <div style={{fontSize:15,fontWeight:700,color:"#e0d0ff",marginBottom:4}}>{addResult.title} / {addResult.artist}</div>
-                  <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-                    <span style={{...S.tag,fontSize:12}}>{addResult.genre}</span>
-                    <span style={{...S.tag,fontSize:12}}>🥁 {addResult.tempo}BPM</span>
-                    <span style={{...S.tag,fontSize:12}}>{RHYTHM_LABEL[addResult.rhythmType]?.icon} {RHYTHM_LABEL[addResult.rhythmType]?.label}</span>
-                    <span style={{...S.tag,fontSize:12,color:diffColor(addResult.rhythmDiff)}}>リズム {diffLabel(addResult.rhythmDiff)}</span>
-                    <span style={{...S.tag,fontSize:12}}>音域 {midiToNote(addResult.vocalRange.low)}〜{midiToNote(addResult.vocalRange.high)}</span>
-                    <span style={{...S.tag,fontSize:12,color:diffColor(calcOverallDiff(addResult))}}>総合 {diffLabel(calcOverallDiff(addResult))}</span>
-                  </div>
-                </div>
-              )}
-              <div style={S.modalBtnRow}>
-                <button style={{...S.modalBtn,...S.modalBtnSecondary}} onClick={()=>setShowAdd(false)}>キャンセル</button>
-                {!addResult?(
-                  <button style={{...S.modalBtn,...S.modalBtnPrimary,...(addLoading?{opacity:0.6}:{})}} onClick={handleAddSong} disabled={addLoading}>
-                    {addLoading?"分析中...":"🤖 AIで分析"}
-                  </button>
-                ):(
-                  <button style={{...S.modalBtn,...S.modalBtnConfirm}} onClick={confirmAddSong}>
-                    ✅ DBに追加する
-                  </button>
-                )}
-              </div>
-            </>)}
-
-            {/* アーティスト一括追加 */}
-            {addMode==="bulk"&&(<>
-              <div style={S.modalDesc}>アーティスト名を入力するとAIが代表曲を最大15曲一括分析してDBに追加します！</div>
-              <input style={S.modalInput} placeholder="アーティスト名（例：YOASOBI、back number）" value={bulkArtist} onChange={e=>setBulkArtist(e.target.value)}/>
-              {addError&&<p style={{color:"#e06060",fontSize:13,marginBottom:8}}>{addError}</p>}
-              {bulkResults.length>0&&(
-                <div style={{...S.previewBox,maxHeight:240,overflowY:"auto"}}>
-                  <div style={S.previewBoxTitle}>{bulkResults[0].artist} の新しい曲 — {bulkResults.length}曲（「除外」で外せます）</div>
-                  {bulkResults.map((s,i)=>(
-                    <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid rgba(255,255,255,0.05)"}}>
-                      <div style={{flex:1}}>
-                        <span style={{fontSize:13,color:"#e0e0f0"}}>{s.title}</span>
-                        <span style={{fontSize:11,color:"#7070a0",marginLeft:8}}>{s.tempo}BPM · {diffLabel(calcOverallDiff(s))}</span>
-                      </div>
-                      <button onClick={()=>setBulkResults(prev=>prev.filter((_,idx)=>idx!==i))}
-                        style={{background:"rgba(224,96,96,0.2)",border:"1px solid rgba(224,96,96,0.4)",borderRadius:6,color:"#e06060",fontSize:13,cursor:"pointer",padding:"2px 8px",flexShrink:0}}>
-                        除外
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div style={S.modalBtnRow}>
-                <button style={{...S.modalBtn,...S.modalBtnSecondary}} onClick={()=>setShowAdd(false)}>キャンセル</button>
-                {bulkResults.length===0?(
-                  <button style={{...S.modalBtn,...S.modalBtnPrimary,...(addLoading?{opacity:0.6}:{})}} onClick={handleBulkAnalyze} disabled={addLoading}>
-                    {addLoading?"分析中...":"🤖 一括分析する"}
-                  </button>
-                ):(
-                  <button style={{...S.modalBtn,...S.modalBtnConfirm}} onClick={confirmBulkAdd}>
-                    ✅ {bulkResults.length}曲をDBに追加する
-                  </button>
-                )}
-              </div>
-            </>)}
-          </div>
-        </div>
-      )}
+  const me=<>
+    <div className="card" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+      {currentUser?<><div style={{minWidth:0}}><div className="note">ログイン中</div><div style={{overflow:"hidden",textOverflow:"ellipsis"}}>{currentUser.email}</div></div><button className="btn" style={{flex:"none"}} onClick={async()=>{await signOut();say("ログアウトしました");}}>ログアウト</button></>
+        :<><p className="sub">ログインすると、声域やおはこを別の端末でも使えます</p><button className="btn main" style={{flex:"none"}} onClick={()=>needLogin("")}>ログイン</button></>}
     </div>
-  );
+    <h2 className="sec">声域</h2>
+    <div className="card">{voice?<>
+      <div className="note">楽に歌える範囲</div><div style={{fontSize:19,fontWeight:700}}>{noteName(voice.easyLow)} 〜 {noteName(voice.easyHigh)}</div>
+      {voice.falsettoEasyHigh&&<div className="sub">裏声は {noteName(voice.falsettoEasyHigh)} まで</div>}
+      <div className="chips">{voice.falsettoEasyHigh&&<button className="chip" aria-pressed={useFalsetto} onClick={()=>setUseFalsetto(!useFalsetto)}>裏声も使って探す：{useFalsetto?"オン":"オフ"}</button>}<button className="chip" onClick={()=>go("test")}>測り直す</button></div>
+    </>:<><p className="sub">まだ測っていません</p><button className="btn main wide" style={{marginTop:10}} onClick={()=>go("test")}>声域を測る</button></>}</div>
+    <h2 className="sec" id="ohako">おはこ（{ohako.length}/10曲）</h2>
+    <OhakoEditor songDB={songDB} ohako={ohako} toggle={toggleOhako} openAdd={openAdd}/>
+    {ohako.length>0&&<button className="btn main wide" style={{marginTop:14}} onClick={()=>{setRecMode("ohako");go("home");}}>おはこに近い曲を見る</button>}
+    <h2 className="sec">曲を増やす</h2>
+    <button className="item" onClick={()=>openAdd()}><b>AIで曲を追加</b><span>›</span></button>
+    <p className="note" style={{marginTop:14}}>{dbLoading?"読み込み中…":`登録されている曲：${songDB.length}曲`}</p>
+  </>;
+
+  const login=<form onSubmit={e=>{e.preventDefault();if(!authLoading)handleAuth();}}>
+    {(authMode==="login"||authMode==="signup")&&<div className="seg">{[["login","ログイン"],["signup","新規登録"]].map(([k,l])=><button type="button" key={k} aria-pressed={authMode===k} onClick={()=>{setAuthMode(k);setAuthError("");setAuthSuccess("");}}>{l}</button>)}</div>}
+    {authMode==="reset"&&<p className="sub" style={{marginTop:14}}>登録したメールアドレスに、再設定用のリンクを送ります。</p>}
+    {authSuccess&&<p className="ok" role="status">{authSuccess}</p>}
+    {(authMode==="login"||authMode==="signup")&&<><button type="button" className="btn wide" style={{marginTop:16}} onClick={signInWithGoogle}>Googleで続ける</button><p className="note" style={{textAlign:"center",marginTop:14}}>またはメールアドレスで</p></>}
+    {authMode!=="update"&&<input className="field" type="email" autoComplete="email" aria-label="メールアドレス" placeholder="メールアドレス" value={authEmail} onChange={e=>setAuthEmail(e.target.value)}/>}
+    {authMode!=="reset"&&<input className="field" type="password" autoComplete={authMode==="login"?"current-password":"new-password"} aria-label="パスワード" placeholder={(authMode==="update"?"新しいパスワード":"パスワード")+"（6文字以上）"} value={authPassword} onChange={e=>setAuthPassword(e.target.value)}/>}
+    {(authMode==="signup"||authMode==="update")&&<input className="field" type="password" autoComplete="new-password" aria-label="パスワード（確認）" placeholder="もう一度入力" value={authPassword2} onChange={e=>setAuthPassword2(e.target.value)}/>}
+    {authError&&<p className="err" role="alert">{authError}</p>}
+    <button className="btn main wide" style={{marginTop:16}} disabled={authLoading}>{authLoading?"処理中…":{login:"ログイン",signup:"登録する",reset:"メールを送る",update:"変更する"}[authMode]}</button>
+    {authMode==="login"&&<button type="button" className="link" onClick={()=>{setAuthMode("reset");setAuthError("");setAuthSuccess("");}}>パスワードを忘れた</button>}
+    {authMode==="reset"&&<button type="button" className="link" onClick={()=>{setAuthMode("login");setAuthError("");setAuthSuccess("");}}>ログインに戻る</button>}
+  </form>;
+
+  const add=<>
+    <div className="seg">{[["single","1曲ずつ"],["bulk","歌手でまとめて"]].map(([k,l])=><button key={k} aria-pressed={addMode===k} disabled={addLoading} onClick={()=>{setAddMode(k);setAddResult(null);setBulkResults([]);setAddError("");}}>{l}</button>)}</div>
+    {addMode==="single"?<form onSubmit={e=>{e.preventDefault();handleAddSong();}}>
+      <input className="field" aria-label="曲名" placeholder="曲名" value={addTitle} onChange={e=>{setAddTitle(e.target.value);setAddResult(null);}}/>
+      <input className="field" aria-label="歌手名" placeholder="歌手名（入れると正確になります）" value={addArtist} onChange={e=>{setAddArtist(e.target.value);setAddResult(null);}}/>
+      {addError&&<p className="err" role="alert">{addError}</p>}
+      {!addResult?<button className="btn main wide" style={{marginTop:14}} disabled={addLoading||!addTitle.trim()}>{addLoading?"調べています…":"AIで調べる"}</button>:<div className="card">
+        <b style={{fontSize:18}}>{addResult.title}</b><p className="sub">{addResult.artist}</p>
+        <dl className="facts" style={{marginTop:10}}><dt>音域</dt><dd>{noteName(addResult.vocalRange.low)} 〜 {noteName(addResult.vocalRange.high)}</dd><dt>テンポ</dt><dd>{addResult.tempo} BPM</dd><dt>難しさ</dt><dd>{diffLabel(calcOverallDiff(addResult))}</dd></dl>
+        <div className="row"><button type="button" className="btn" onClick={()=>setAddResult(null)}>やり直す</button><button type="button" className="btn main" disabled={addLoading} onClick={confirmAddSong}>この曲を追加</button></div></div>}
+    </form>:<form onSubmit={e=>{e.preventDefault();handleBulkAnalyze();}}>
+      <input className="field" aria-label="歌手名" placeholder="歌手名（例：back number）" value={bulkArtist} onChange={e=>{setBulkArtist(e.target.value);setBulkResults([]);}}/>
+      {addError&&<p className="err" role="alert">{addError}</p>}
+      {!bulkResults.length?<button className="btn main wide" style={{marginTop:14}} disabled={addLoading||!bulkArtist.trim()}>{addLoading?"調べています…（10秒くらい）":"代表曲を調べる（最大15曲）"}</button>:<div className="card">
+        <b>{bulkResults[0].artist} の新しい曲（{bulkResults.length}曲）</b><p className="note">いらない曲は「外す」を押してください</p>
+        {bulkResults.map((s,i)=><div className="item" key={s.title}><b>{s.title}</b><button type="button" className="chip" aria-label={`${s.title}を外す`} onClick={()=>setBulkResults(bulkResults.filter((_,x)=>x!==i))}>外す</button></div>)}
+        <button type="button" className="btn main wide" style={{marginTop:14}} disabled={addLoading} onClick={confirmBulkAdd}>{addLoading?"追加しています…":`${bulkResults.length}曲を追加`}</button></div>}
+    </form>}
+    <p className="note" style={{marginTop:16}}>1日20回まで使えます。追加した曲は、みんなの検索にも出ます。</p>
+  </>;
+
+  // おはこを選ぶリンクから来た時は、その場所まで動かす
+  React.useEffect(()=>{if(route.p==="me"&&route.k==="ohako"&&!pos.current.scroll[pos.current.i])document.getElementById("ohako")?.scrollIntoView({block:"start"});},[route]);
+  const isTab=TABS.includes(route.p);
+  const page={home,search,favs,me,song:songPage,artist:pageSongs.length?list:<div className="empty">{dbLoading?"読み込み中…":"曲が見つかりませんでした"}</div>,login,
+    add:authReady&&!currentUser?<div className="empty"><p>AIで曲を追加するには、ログインが必要です</p><button className="btn main" style={{marginTop:16}} onClick={()=>needLogin("")}>ログイン / 新規登録</button></div>:add,
+    test:<VoiceTest prev={voice} onDone={handleVoiceDone} onClose={back}/>}[route.p];
+  const tabs=<nav className="tabs" aria-label="メニュー">{TABS.map(t=><button key={t} className="tab" aria-current={route.p===t?"page":undefined} onClick={()=>route.p===t?window.scrollTo(0,0):go(t)}><Icon n={t}/>{PAGES[t]}</button>)}</nav>;
+  const wide=React.useMemo(()=>window.matchMedia("(min-width:800px)"),[]),[isWide,setWide]=React.useState(wide.matches);
+  React.useEffect(()=>{const f=e=>setWide(e.matches);wide.addEventListener("change",f);return()=>wide.removeEventListener("change",f);},[]);
+
+  return(<>
+    {isWide&&tabs}
+    <header className="bar"><div className="bar-in">
+      {isTab?(route.p==="home"?<h1 className="brand">VoiceMatch</h1>:<h1 style={{paddingLeft:8}}>{PAGES[route.p]}</h1>)
+        :<><button className="back" onClick={back}><span style={{width:22,height:22}}><Icon n="back"/></span>{route.p==="test"?"やめる":"戻る"}</button><h1>{titleOf(route)}</h1></>}
+    </div></header>
+    <main className="wrap">{page}</main>
+    {!isWide&&route.p!=="test"&&tabs}
+    {toast&&<div className="toast" role="status">{toast}</div>}
+  </>);
+}
+
+function OhakoEditor({songDB,ohako,toggle,openAdd}){
+  const[q,setQ]=React.useState("");
+  const hits=q.trim()?songDB.filter(s=>!ohako.includes(songKey(s))&&(fuzzyMatch(s.title,q)||fuzzyMatch(s.artist,q))).slice(0,8):[];
+  return<>
+    <p className="note">いつも気持ちよく歌える曲を選んでください。3曲以上がおすすめです。</p>
+    {ohako.map(k=>{const[title,artist]=k.split("___");return<div className="item" key={k}><div style={{minWidth:0}}><b>{title}</b><div className="note" style={{marginTop:0}}>{artist}</div></div><button className="chip" aria-label={`${title}をおはこから外す`} onClick={()=>toggle({title,artist})}>外す</button></div>;})}
+    {ohako.length<10&&<input className="field" aria-label="おはこを追加" autoComplete="off" placeholder="曲名か歌手名を入れて追加" value={q} onChange={e=>setQ(e.target.value)}/>}
+    {hits.map(s=><button className="item hit" key={songKey(s)} onClick={()=>{toggle(s);setQ("");}}><div style={{minWidth:0}}><b>{s.title}</b><div className="note" style={{marginTop:0}}>{s.artist}</div></div><span style={{color:"var(--main)"}}>＋ 追加</span></button>)}
+    {q.trim()&&!hits.length&&<p className="note">見つかりませんでした。<button className="link" onClick={()=>openAdd(q)}>AIで曲を追加</button></p>}
+  </>;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
